@@ -54,6 +54,32 @@ extra-dependencies = [
 [tool.hatch.envs.types.scripts]
 check = "mypy --install-types --non-interactive {args:src/hercpycsv tests}"
 
+## Testing
+
+# --- suppress annoying linter warnings --------------------------------------
+
+[tool.pyright]
+# Keep strict checks on your main package, or define environments:
+[[tool.pyright.executionEnvironments]]
+root = "tests"
+# these statements change severity levels, they are not ignore flags
+reportUnknownArgumentType = "none"
+reportUnknownMemberType = "none"
+reportUnknownParameterType = "none"
+reportUnknownVariableType = "none"
+
+# --- pytest -----------------------------------------------------------------
+[tool.pytest]
+strict = true
+testpaths = ["tests"]
+addopts = [
+    "-ra",
+    "--import-mode=importlib",
+    # remove when using VS Code's built-in coverage ui "--cov=hercpycsv",
+    "--cov-report=term-missing",
+]
+
+# --- coverage.py (used by pytest-cov) ---------------------------------------
 [tool.coverage.run]
 source_pkgs = ["hercpycsv", "tests"]
 branch = true

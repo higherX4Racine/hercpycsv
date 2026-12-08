@@ -3,6 +3,9 @@
         "./src"
     ],
     "python.testing.pytestArgs": [
+        "--cov",
+        "-p",
+        "no:cacheprovider",
         "tests"
     ],
     "python.testing.unittestEnabled": false,
