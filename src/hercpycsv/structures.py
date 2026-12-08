@@ -22,4 +22,4 @@ class ColumnSpec:
     ):
         self.name = name
         self.validator = validator
-        self.is_free_text: is_free_text
+        self.is_free_text = is_free_text
