@@ -1,7 +1,7 @@
 # hercpycsv
 
-[![GitHub Repository](https://shields.io)](https://github.com/higherX4Racine/hercpycsv)
-[![Organization](https://shields.io)](https://github.com/higherX4Racine/)
+[![GitHub Repository](img.shields.io/badge/GitHub-hercpycsv-181717?logo=github)](https://github.com/higherX4Racine/hercpycsv)
+[![Organization](img.shields.io/badge/Org-higherX4Racine-181717?logo=github)](https://github.com/higherX4Racine/)
 <!--
 [![PyPI - Version](https://img.shields.io/pypi/v/hercpycsv.svg)](https://pypi.org/project/hercpycsv)
 [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/hercpycsv.svg)](https://pypi.org/project/hercpycsv)
