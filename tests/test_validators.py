@@ -15,7 +15,7 @@ from hercpycsv.validators import (
     ValidateText,
 )
 
-ALLOWED: set[str] = {"foo", "bar"}
+ALLOWED: list[str] = ["foo", "bar"]
 BOOLEANS: dict[str, set[str]] = {"truthies": {"t", "y"}, "falsies": {"f", "n"}}
 
 
@@ -119,6 +119,6 @@ def test_date_validator_with_just_args():
 def test_enum_validator_with_bad_coercion():
     "my snazzy paramerization can't handle this particular result"
     validator = ValidateEnum(ALLOWED)
-    msg = r"'Hork' not in {'bar', 'foo'}"
+    msg = r"'Hork' not in \['foo', 'bar'\]"
     with pytest.raises(ValueError, match=msg):
         validator.coerce("Hork")

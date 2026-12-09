@@ -210,20 +210,20 @@ class ValidateEnum(Validator[str]):
 
     Parameters
     ----------
-    allowed: set[str]
-        The string values for members of an enum
+    allowed: list[str]
+        The string values for members of an enum, in order
     """
 
-    def __init__(self, allowed: set[str]):
-        self._value_set = allowed
+    def __init__(self, allowed: list[str]):
+        self._values = allowed
 
     def evaluate(self, text: str) -> float:
-        return 1.0 if text in self._value_set else 0.0
+        return 1.0 if text in self._values else 0.0
 
     def coerce(self, text: str) -> str:
         cleaned = self.sanitize(text)
-        if cleaned not in self._value_set:
-            raise ValueError(f"'{cleaned}' not in {self._value_set}")
+        if cleaned not in self._values:
+            raise ValueError(f"'{cleaned}' not in {self._values}")
         return cleaned
 
 
