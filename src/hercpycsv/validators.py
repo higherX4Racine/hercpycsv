@@ -5,12 +5,12 @@ from abc import (
     ABC,
     abstractmethod,
 )
+from collections.abc import Collection
 from datetime import (
     date,
     datetime,
 )
-import re
-from typing import Any
+from re import compile, escape, fullmatch
 
 
 class Validator[T](ABC):
@@ -107,49 +107,13 @@ class ValidateBool(Validator[bool]):
     def evaluate(self, text: str) -> float:
         r"""Rate a string in [0.0, 1.0] based upon its match to a type"""
         try:
-            self.to_bool(self.sanitize(text))
+            self.to_bool(text)
             return 1.0
         except ValueError:
             return 0.0
 
     def coerce(self, text: str) -> bool:
         return self.to_bool(self.sanitize(text))
-
-
-class ValidateInt(Validator[int]):
-    r"""recognizes potentially signed integers"""
-
-    def evaluate(self, text: str) -> float:
-        return 1.0 if re.fullmatch(r"-?\d+", text) else 0.0
-
-    def coerce(self, text: str) -> int:
-        return int(self.sanitize(text))
-
-
-class ValidateFloat(Validator[float]):
-    r"""recognizes real numbers
-
-    Parameters
-    ----------
-    decimal_character: str | None
-        Defaults to decimal point but included to allow decimal commas
-    """
-
-    def __init__(self, decimal_character: str | None = None):
-        if decimal_character is None:
-            decimal_character = r"\."
-        self._dc = decimal_character
-        if self._dc == ".":
-            self._dc = r"\."
-        self._pattern = re.compile(rf"-?\d+({self._dc}\d+)?")
-
-    def evaluate(self, text: str) -> float:
-        return 1.0 if self._pattern.fullmatch(text) else 0.0
-
-    def coerce(self, text: str) -> float:
-        if self._dc != r"\.":
-            text = text.replace(self._dc, ".")
-        return float(self.sanitize(text))
 
 
 class ValidateDate(Validator[date]):
@@ -214,8 +178,8 @@ class ValidateEnum(Validator[str]):
         The string values for members of an enum, in order
     """
 
-    def __init__(self, allowed: list[str]):
-        self._values = allowed
+    def __init__(self, allowed: Collection[str]):
+        self._values = frozenset(allowed)
 
     def evaluate(self, text: str) -> float:
         return 1.0 if text in self._values else 0.0
@@ -223,11 +187,47 @@ class ValidateEnum(Validator[str]):
     def coerce(self, text: str) -> str:
         cleaned = self.sanitize(text)
         if cleaned not in self._values:
-            raise ValueError(f"'{cleaned}' not in {self._values}")
+            raise ValueError(f"'{cleaned}' not in {sorted(self._values)}")
         return cleaned
 
 
-class ValidateText(Validator):
+class ValidateFloat(Validator[float]):
+    r"""recognizes real numbers
+
+    Parameters
+    ----------
+    decimal_character: str | None
+        Defaults to decimal point but included to allow decimal commas
+    """
+
+    def __init__(self, decimal_character: str | None = None):
+        if decimal_character is None:
+            decimal_character = "."
+        self._dc = decimal_character
+        escaped = escape(decimal_character)
+        self._pattern = compile(rf"-?\d+({escaped}\d+)?")
+
+    def evaluate(self, text: str) -> float:
+        return 1.0 if self._pattern.fullmatch(text) else 0.0
+
+    def coerce(self, text: str) -> float:
+        cleaned = self.sanitize(text)
+        if self._dc != ".":
+            cleaned = cleaned.replace(self._dc, ".")
+        return float(cleaned)
+
+
+class ValidateInt(Validator[int]):
+    r"""recognizes potentially signed integers"""
+
+    def evaluate(self, text: str) -> float:
+        return 1.0 if fullmatch(r"-?\d+", text) else 0.0
+
+    def coerce(self, text: str) -> int:
+        return int(self.sanitize(text))
+
+
+class ValidateText(Validator[str]):
     r"""Check for and penalize unmatched quotes.
 
     Parameters
@@ -244,7 +244,7 @@ class ValidateText(Validator):
         if penalty is None:
             penalty = 0.4
         self._quote = quote_char
-        if penalty < 0.5 and penalty >= 0:
+        if 0 <= penalty < 0.5:
             self._good = 1.0 - penalty
             self._bad = penalty
         else:
@@ -257,5 +257,5 @@ class ValidateText(Validator):
             return self._bad
         return self._good
 
-    def coerce(self, text: str) -> Any:
+    def coerce(self, text: str) -> str:
         return self.sanitize(text)

@@ -3,7 +3,6 @@ r"""format information for reading csv files"""
 
 from csv import QUOTE_STRINGS
 from dataclasses import dataclass
-from itertools import pairwise
 
 
 @dataclass(frozen=True)
@@ -70,7 +69,11 @@ class Dialect:
         str: potentially simplified text.
         """
         text = text.strip()
-        if len(text) >= 2 and text.startswith(self.quotechar) and text.endswith(self.quotechar):
+        if (
+            len(text) >= 2
+            and text.startswith(self.quotechar)
+            and text.endswith(self.quotechar)
+        ):
             # Also unescape doubled quotes if present in a quoted string (e.g., "" -> ")
             return text[1:-1].replace(self.quotechar * 2, self.quotechar)
         return text

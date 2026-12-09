@@ -2,6 +2,7 @@
 
 from datetime import date
 from typing import Any
+from re import escape
 
 import pytest
 
@@ -119,6 +120,6 @@ def test_date_validator_with_just_args():
 def test_enum_validator_with_bad_coercion():
     "my snazzy paramerization can't handle this particular result"
     validator = ValidateEnum(ALLOWED)
-    msg = r"'Hork' not in \['foo', 'bar'\]"
-    with pytest.raises(ValueError, match=msg):
+    msg = "'Hork' not in ['bar', 'foo']"
+    with pytest.raises(ValueError, match=escape(msg)):
         validator.coerce("Hork")

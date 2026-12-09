@@ -1,13 +1,10 @@
 ## Copyright (C) 2026 by Higher Expectations for Racine County
 r"""parse csv-like data lines with a known schema"""
 
+from collections.abc import Generator, Iterable
 from csv import reader as Reader, QUOTE_NONE
 from dataclasses import dataclass, field
-from typing import (
-    Any,
-    Generator,
-    Iterable,
-)
+from typing import Any
 
 
 from .fixer import Fixer
@@ -73,5 +70,5 @@ class Parser:
         """
         return {
             name: col.validator.coerce(token)
-            for (name, col), token in zip(self.schema.items(), tokens)
+            for (name, col), token in zip(self.schema.items(), tokens, strict=True)
         }

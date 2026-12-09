@@ -54,24 +54,25 @@ class Scorekeeper:
 
         return (
             score
-            + self.score_quote_boundaries(raw_merged)
+            + self.score_quote_boundaries(raw_merged, col)
             + self.score_internal_boundaries(raw_tokens, col.text_features)
             + self.score_length_of_text(cleaned, col.text_features)
         )
 
-    def score_quote_boundaries(self, raw_merged: str) -> float:
+    def score_quote_boundaries(self, raw_merged: str, col: Column) -> float:
         r"""Reward matching outer quotes and penalize half-open quotes."""
         stripped_raw = raw_merged.strip()
-        starts_q = stripped_raw.startswith(self.dialect.quotechar)
-        ends_q = (
+        left_ends_q = stripped_raw.startswith(self.dialect.quotechar)
+        right_starts_q = (
             stripped_raw.endswith(self.dialect.quotechar) and len(stripped_raw) >= 2
         )
 
-        if starts_q and ends_q:
-            return self.options.bounded_by_quotes
-        elif starts_q ^ ends_q:
-            return self.options.unmatched_quotes
-        return 0
+        if col.text_features:
+            if left_ends_q and right_starts_q:
+                return self.options.bounded_by_quotes
+            elif left_ends_q ^ right_starts_q:
+                return self.options.unmatched_quotes
+        return 0.0
 
     def score_internal_boundaries(
         self, raw_tokens: list[str], features: TextFeatures | None
@@ -90,11 +91,11 @@ class Scorekeeper:
 
         for left, right in pairwise(raw_tokens):
 
-            starts_quoted = left.rstrip().endswith(self.dialect.quotechar)
+            left_ends_quoted = left.rstrip().endswith(self.dialect.quotechar)
             ends_quoted = right.lstrip().startswith(self.dialect.quotechar)
             # Heavy penalty if we merged across an explicit quote-delimiter-quote boundary
             # e.g., left ends with `"` and right starts with `"` -> `"Field A","Field B"`
-            if starts_quoted and ends_quoted:
+            if left_ends_quoted and ends_quoted:
                 score += self.options.merge_across_quote_delim_quote
 
             # Bonus to merging when an unescaped comma is followed by a space (", ")

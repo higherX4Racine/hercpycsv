@@ -43,7 +43,10 @@ def keeper(options: ScoringOptions, dialect: Dialect) -> Scorekeeper:
 def test_score_quote_boundaries(
     keeper: Scorekeeper, raw_merged: str, expected_delta: float
 ):
-    assert keeper.score_quote_boundaries(raw_merged) == pytest.approx(expected_delta)
+    col = Column(ValidateText(), TextFeatures(is_free_text=True))
+    assert keeper.score_quote_boundaries(raw_merged, col) == pytest.approx(
+        expected_delta
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -83,7 +86,9 @@ def test_score_internal_boundaries(
 
 
 def test_comma_space_bonus_only_applies_to_comma_delimiter(options: ScoringOptions):
-    pipe_keeper = Scorekeeper(options=options, dialect=Dialect(delimiter='|', quotechar="'"))
+    pipe_keeper = Scorekeeper(
+        options=options, dialect=Dialect(delimiter="|", quotechar="'")
+    )
     features = TextFeatures(is_free_text=True)
 
     # Should only get absorb_extra_delimiters (0.40), not merge_when_comma_space
