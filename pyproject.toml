@@ -14,7 +14,7 @@ authors = [
   { name = "Ben Taft", email = "ben.taft@career2cradle.org" },
 ]
 classifiers = [
-  "Development Status :: 4 - Beta",
+  "Development Status :: 5 - Production/Stable",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: Implementation :: CPython",

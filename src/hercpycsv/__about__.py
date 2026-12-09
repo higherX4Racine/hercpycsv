@@ -1,4 +1,3 @@
-# SPDX-FileCopyrightText: 2026-present Ben Taft <ben.taft@career2cradle.org>
-#
-# SPDX-License-Identifier: MIT
-__version__ = "0.0.1"
+## Copyright (C) 2026 by Higher Expectations for Racine County
+r"""Details about this project, I guess?"""
+__version__ = "1.0.0"
