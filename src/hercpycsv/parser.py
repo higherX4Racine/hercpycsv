@@ -6,19 +6,44 @@ from csv import reader as Reader, QUOTE_NONE
 from dataclasses import dataclass, field
 from typing import Any
 
-
 from .fixer import Fixer
 from .structures import Schema
 
-type RowInfo = tuple[int, dict[str, Any]]
+__all__ = [
+    "Parser",
+    "RowDict",
+]
+
+type RowDict = tuple[int, dict[str, Any]]
 
 
 @dataclass(frozen=True)
 class Parser:
+    r"""Create python-valued data from csv strings, handling bad quoting
+
+    Attributes
+    ----------
+    schema: dict[str, Column]
+        The csv file's column names and types
+    fixer: Fixer
+        Guesses how to compensate for bad quotechars and delimiters.
+    """
+
     schema: Schema
     fixer: Fixer = field(default_factory=Fixer)
 
-    def __call__(self, lines: Iterable[str]) -> Generator[RowInfo, None, None]:
+    def __call__(self, lines: Iterable[str]) -> Generator[RowDict, None, None]:
+        r"""Yield a dictionary of typed values from each delimited string
+
+        Parameters
+        ----------
+        lines: Iterable[str]
+            a text file or list of strings, hopefully in csv format.
+
+        Yields
+        ------
+        dict[str, Any]: the same data parsed into named Python values.
+        """
         dialect = self.fixer.keeper.dialect
         expected_cols = len(self.schema)
         # QUOTE_NONE prevents an unclosed quote from corrupting subsequent rows
@@ -56,7 +81,7 @@ class Parser:
             raise ValueError(msg)
 
     def apply_schema(self, tokens: list[str]) -> dict[str, Any]:
-        r"""Coerce each string in `tokens` to a python data type.
+        r"""Coerce each string in ``tokens`` to a python data type.
 
         This uses the instance's own schema to provide names and data types.
 
@@ -64,6 +89,7 @@ class Parser:
         ----------
         tokens: list[str]
             a list of strings e.g. from csv.Reader
+
         Returns
         -------
         dict[str, Any]: parsed values with field names, like from csv.DictReader

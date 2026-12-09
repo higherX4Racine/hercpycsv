@@ -67,9 +67,9 @@ def test_score_quote_boundaries(
         (["part1", "part2"], True, 0.40),
         # Prose comma followed by space (", ") -> base (0.40) + comma_space (0.25)
         (["Hello", " world"], True, 0.65),
-        # Merging across `"Field A","Field B"` -> base (0.40) + quote_delim_quote (-0.80)
+        # Merging across ``"Field A","Field B"`` -> base (0.40) + quote_delim_quote (-0.80)
         (['"Field A"', '"Field B"'], True, -0.40),
-        # Both cues combined: `"Field A", "Field B"` -> 0.40 - 0.80 + 0.25
+        # Both cues combined: ``"Field A", "Field B"`` -> 0.40 - 0.80 + 0.25
         (['"Field A"', ' "Field B"'], True, -0.15),
     ],
 )

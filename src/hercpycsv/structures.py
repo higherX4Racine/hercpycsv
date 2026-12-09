@@ -5,6 +5,12 @@ from dataclasses import dataclass
 
 from .validators import Validator
 
+__all__ = [
+    "TextFeatures",
+    "Column",
+    "Schema",
+]
+
 
 @dataclass(frozen=True)
 class TextFeatures:
@@ -17,6 +23,7 @@ class TextFeatures:
     max_expected_len: int = -1
 
     """
+
     is_free_text: bool = False
     max_expected_len: int = -1
 

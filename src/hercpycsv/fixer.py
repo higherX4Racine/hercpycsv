@@ -8,6 +8,7 @@ from typing import Collection
 from .scorekeeper import Scorekeeper
 from .structures import Column
 
+__all__ = ["Fixer", "State",]
 
 @dataclass(frozen=True)
 class State:
@@ -72,18 +73,18 @@ class Fixer:
         ]
 
     def __call__(self, columns: Collection[Column], tokens: list[str]) -> list[str]:
-        """Merge `tokens` into `len(schema)` fields to maximize type validation scores.
+        """Merge ``tokens`` into ``len(schema)`` fields to maximize type validation scores.
 
         Parameters
         ----------
         columns: Collection[Column]
             values from a list or ordered dict of column objects
         tokens: list[str]
-            these tokens don't fit neatly into the categories defined by `columns`.
+            these tokens don't fit neatly into the categories defined by ``columns``.
 
         Returns
         -------
-        list[str]: new tokens that match the categories of `columns`.
+        list[str]: new tokens that match the categories of ``columns``.
         """
 
         self._reset_states()

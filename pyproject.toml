@@ -5,9 +5,9 @@ build-backend = "hatchling.build"
 [project]
 name = "hercpycsv"
 dynamic = ["version"]
-description = ''
+description = 'Heuristic CSV parser and row reconstructor'
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.12"
 license = "MIT"
 keywords = []
 authors = [
@@ -16,10 +16,6 @@ authors = [
 classifiers = [
   "Development Status :: 4 - Beta",
   "Programming Language :: Python",
-  "Programming Language :: Python :: 3.8",
-  "Programming Language :: Python :: 3.9",
-  "Programming Language :: Python :: 3.10",
-  "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: Implementation :: CPython",
   "Programming Language :: Python :: Implementation :: PyPy",
@@ -29,7 +25,7 @@ dependencies = []
 [project.optional-dependencies]
 lint = ["pylint>=4"]
 test = ["pytest>=8", "pytest-cov>=5"]
-docs = ["sphinx>=7", "myst-parser>=3"]
+docs = ["sphinx>=7", "myst-parser>=3", "furo", "sphinx-autobuild"]
 dev = ["hercpycsv[test,docs,lint]"]
 
 [project.urls]
@@ -46,6 +42,10 @@ path = ".venv"
 features = [
   "dev"
 ]
+
+[tool.hatch.envs.default.scripts]
+build-docs = "sphinx-build -W -b html docs docs/_build/html"
+serve-docs = "sphinx-autobuild docs docs/_build/html --watch src/hercpycsv --watch README.md"
 
 [tool.hatch.envs.types]
 extra-dependencies = [
@@ -69,7 +69,7 @@ reportUnknownParameterType = "none"
 reportUnknownVariableType = "none"
 
 # --- pytest -----------------------------------------------------------------
-[tool.pytest]
+[tool.pytest.ini_options]
 strict = true
 testpaths = ["tests"]
 addopts = [
@@ -81,7 +81,7 @@ addopts = [
 
 # --- coverage.py (used by pytest-cov) ---------------------------------------
 [tool.coverage.run]
-source_pkgs = ["hercpycsv", "tests"]
+source_pkgs = ["hercpycsv"]
 branch = true
 parallel = true
 omit = [

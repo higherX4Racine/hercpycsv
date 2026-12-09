@@ -13,6 +13,11 @@ from .structures import (
     TextFeatures,
 )
 
+__all__ = [
+    "ScoringOptions",
+    "Scorekeeper",
+]
+
 
 @dataclass(frozen=True)
 class ScoringOptions:
@@ -94,7 +99,7 @@ class Scorekeeper:
             left_ends_quoted = left.rstrip().endswith(self.dialect.quotechar)
             ends_quoted = right.lstrip().startswith(self.dialect.quotechar)
             # Heavy penalty if we merged across an explicit quote-delimiter-quote boundary
-            # e.g., left ends with `"` and right starts with `"` -> `"Field A","Field B"`
+            # e.g., left ends with ``"`` and right starts with ``"`` -> ``"Field A","Field B"`
             if left_ends_quoted and ends_quoted:
                 score += self.options.merge_across_quote_delim_quote
 
@@ -106,7 +111,7 @@ class Scorekeeper:
     def score_length_of_text(
         self, cleaned: str, features: TextFeatures | None
     ) -> float:
-        r"""Apply a capped penalty when text exceeds `max_expected_len`."""
+        r"""Apply a capped penalty when text exceeds ``max_expected_len``."""
         charlimit = features.max_expected_len if features else -1
 
         if charlimit < 1 or len(cleaned) <= charlimit:

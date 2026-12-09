@@ -4,6 +4,7 @@ r"""format information for reading csv files"""
 from csv import QUOTE_STRINGS
 from dataclasses import dataclass
 
+__all__ = ["Dialect", ]
 
 @dataclass(frozen=True)
 class Dialect:
@@ -26,11 +27,11 @@ class Dialect:
 
     quoting: int
         Controls when quotes should be recognised by the reader. It can take
-        on any of the `QUOTE_*` constants and defaults to `QUOTE_MINIMAL` if
-        `quotechar` is not `None`, and `QUOTE_NONE` otherwise.
+        on any of the ``QUOTE_*`` constants and defaults to ``QUOTE_MINIMAL``
+        if ``quotechar`` is not ``None``, and ``QUOTE_NONE`` otherwise.
 
     strict:
-        When `True`, raise exception `Error` on bad CSV input. Default is `False`.
+        When ``True``, raise exception ``Error`` on bad CSV input. Default is ``False``.
 
     Notes
     -----

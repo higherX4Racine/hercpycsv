@@ -10,14 +10,24 @@ from datetime import (
     date,
     datetime,
 )
-from re import compile, escape, fullmatch
+import re
 
+__all__ = [
+    "Validator",
+    "ValidateBool",
+    "ValidateDate",
+    "ValidateEnum",
+    "ValidateFloat",
+    "ValidateText",
+    "TRUTHY",
+    "FALSEY",
 
+]
 class Validator[T](ABC):
     r"""Generic class for examining how well a string matches a type"""
 
     def sanitize(self, text: str) -> str:
-        r"""Possibly clean up an input. Defaults to `text.strip()`"""
+        r"""Possibly clean up an input. Defaults to ``text.strip()``"""
         return text.strip()
 
     @abstractmethod
@@ -41,7 +51,7 @@ TRUTHY: set[str] = {
     "1",
     "on",
 }
-r"""Values that count as `True` when appearing in a boolean-typed column."""
+r"""Values that count as ``True`` when appearing in a boolean-typed column."""
 
 FALSEY: set[str] = {
     "false",
@@ -52,7 +62,7 @@ FALSEY: set[str] = {
     "off",
     "",
 }
-r"""Values that count as `False` when appearing in a boolean-typed column."""
+r"""Values that count as ``False`` when appearing in a boolean-typed column."""
 
 
 class ValidateBool(Validator[bool]):
@@ -61,16 +71,16 @@ class ValidateBool(Validator[bool]):
     Parameters
     ----------
     truthies: set[str] | None
-        Values that should count as `True`. Defaults to TRUTHY
+        Values that should count as ``True``. Defaults to TRUTHY
     falsies: set[str] | None
-        Values that should count as `False`. Defaults to FALSEY
+        Values that should count as ``False``. Defaults to FALSEY
 
     Attributes
     ----------
     TRUTHY: set[str]
-        Default text values that are equivalent to `True`.
+        Default text values that are equivalent to ``True``.
     FALSEY: set[str]
-        Default text values that are equivalent to `False`.
+        Default text values that are equivalent to ``False``.
     """
 
     def __init__(
@@ -102,7 +112,7 @@ class ValidateBool(Validator[bool]):
             return True
         elif text in self._falsies:
             return False
-        raise ValueError(f"'{text}' could not be parsed as either `True` or `False`.")
+        raise ValueError(f"'{text}' could not be parsed as either ``True`` or ``False``.")
 
     def evaluate(self, text: str) -> float:
         r"""Rate a string in [0.0, 1.0] based upon its match to a type"""
@@ -122,7 +132,7 @@ class ValidateDate(Validator[date]):
     Parameters
     ----------
     args: str
-        One or more date formats to look for, defaults to `r"%Y-%m-%d"`
+        One or more date formats to look for, defaults to ``r"%Y-%m-%d"``
     """
 
     def __init__(self, *args: str, **kwargs: str):
@@ -204,8 +214,8 @@ class ValidateFloat(Validator[float]):
         if decimal_character is None:
             decimal_character = "."
         self._dc = decimal_character
-        escaped = escape(decimal_character)
-        self._pattern = compile(rf"-?\d+({escaped}\d+)?")
+        escaped = re.escape(decimal_character)
+        self._pattern = re.compile(rf"-?\d+({escaped}\d+)?")
 
     def evaluate(self, text: str) -> float:
         return 1.0 if self._pattern.fullmatch(text) else 0.0
@@ -221,7 +231,7 @@ class ValidateInt(Validator[int]):
     r"""recognizes potentially signed integers"""
 
     def evaluate(self, text: str) -> float:
-        return 1.0 if fullmatch(r"-?\d+", text) else 0.0
+        return 1.0 if re.fullmatch(r"-?\d+", text) else 0.0
 
     def coerce(self, text: str) -> int:
         return int(self.sanitize(text))
