@@ -25,7 +25,7 @@ class ScoringOptions:
 
     empty_cell_score: float = -1.00
     bounded_by_quotes: float = 0.40
-    unmatched_quotes: float = -0.40
+    unmatched_quotes: float = -0.40 # increase if behavior changed by taking this away from ValidateText
     merge_into_strict_column: float = -0.60
     absorb_extra_delimiters: float = 0.40
     merge_across_quote_delim_quote: float = -0.80

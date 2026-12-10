@@ -27,7 +27,7 @@ def single_text_schema(limitless: TextFeatures) -> Schema:
         "id": Column(ValidateInt()),
         "created_at": Column(ValidateDate(r"%Y-%m-%d")),
         "notes": Column(ValidateText(), limitless),
-        "status": Column(ValidateEnum(["OPEN", "CLOSED", "PENDING"])),
+        "status": Column(ValidateEnum("OPEN", "CLOSED", "PENDING")),
         "amount": Column(ValidateFloat()),
     }
 

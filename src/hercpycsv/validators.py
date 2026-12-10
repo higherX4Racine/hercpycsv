@@ -1,16 +1,10 @@
 ## Copyright (C) 2026 by Higher Expectations for Racine County
 r"""Cribbed from Google Gemini 4 Hydrogen"""
 
-from abc import (
-    ABC,
-    abstractmethod,
-)
-from collections.abc import Collection
-from datetime import (
-    date,
-    datetime,
-)
-import re
+from abc import ABC, abstractmethod
+from datetime import date, datetime
+
+from typing import final
 
 __all__ = [
     "Validator",
@@ -21,47 +15,45 @@ __all__ = [
     "ValidateText",
     "TRUTHY",
     "FALSEY",
-
 ]
+
+
 class Validator[T](ABC):
     r"""Generic class for examining how well a string matches a type"""
+
+    @abstractmethod
+    def to_value(self, cleaned: str) -> T:
+        r"""Override to cast a text value to this type."""
 
     def sanitize(self, text: str) -> str:
         r"""Possibly clean up an input. Defaults to ``text.strip()``"""
         return text.strip()
 
-    @abstractmethod
-    def evaluate(self, text: str) -> float:
-        r"""Rate a string in [0.0, 1.0] based upon its match to a type"""
-
-    def validate(self, text: str) -> float:
+    @final
+    def validate(self, text: str | None) -> float:
         r"""[0, 1], based upon how well a sanitized string matches a type"""
-        return self.evaluate(self.sanitize(text))
+        if text is None:
+            return 0
+        cleaned = self.sanitize(text)
+        try:
+            self.to_value(cleaned)
+            return 1.0
+        except ValueError:
+            return 0.0
 
-    @abstractmethod
-    def coerce(self, text: str) -> T:
+    @final
+    def coerce(self, text: str | None) -> T | None:
         "Coerce a sanitized string into a potentially different type."
+        cleaned = "" if text is None else self.sanitize(text)
+        if cleaned == "":
+            return None
+        return self.to_value(cleaned)
 
 
-TRUTHY: set[str] = {
-    "true",
-    "t",
-    "yes",
-    "y",
-    "1",
-    "on",
-}
+TRUTHY: set[str] = {"true", "t", "yes", "y", "1", "on"}
 r"""Values that count as ``True`` when appearing in a boolean-typed column."""
 
-FALSEY: set[str] = {
-    "false",
-    "f",
-    "no",
-    "n",
-    "0",
-    "off",
-    "",
-}
+FALSEY: set[str] = {"false", "f", "no", "n", "0", "off"}
 r"""Values that count as ``False`` when appearing in a boolean-typed column."""
 
 
@@ -92,7 +84,7 @@ class ValidateBool(Validator[bool]):
     def sanitize(self, text: str) -> str:
         return text.strip().lower()
 
-    def to_bool(self, text: str) -> bool:
+    def to_value(self, cleaned: str) -> bool:
         r"""Convert text to True or False
 
         Parameters
@@ -102,28 +94,19 @@ class ValidateBool(Validator[bool]):
 
         Returns
         -------
-        bool: True or False based upon whole-string matching.
+        bool | None: A boolean value equivalent to the text
 
         Raises
         ------
         ValueError: when text does not match the instances sets of known symbols.
         """
-        if text in self._truthies:
+        if cleaned in self._truthies:
             return True
-        elif text in self._falsies:
+        elif cleaned in self._falsies:
             return False
-        raise ValueError(f"'{text}' could not be parsed as either ``True`` or ``False``.")
-
-    def evaluate(self, text: str) -> float:
-        r"""Rate a string in [0.0, 1.0] based upon its match to a type"""
-        try:
-            self.to_bool(text)
-            return 1.0
-        except ValueError:
-            return 0.0
-
-    def coerce(self, text: str) -> bool:
-        return self.to_bool(self.sanitize(text))
+        raise ValueError(
+            f"'{cleaned}' could not be parsed as either ``True`` or ``False``."
+        )
 
 
 class ValidateDate(Validator[date]):
@@ -135,15 +118,12 @@ class ValidateDate(Validator[date]):
         One or more date formats to look for, defaults to ``r"%Y-%m-%d"``
     """
 
-    def __init__(self, *args: str, **kwargs: str):
-        if not args and not kwargs:
-            args = (r"%Y-%m-%d",)
-        elif not kwargs:
-            kwargs = {}
+    def __init__(self, *fmts: str):
+        if not fmts:
+            fmts = (r"%Y-%m-%d",)
+        self._formats = frozenset(fmts)
 
-        self._formats: tuple[str, ...] = tuple(args) + tuple(kwargs.values())
-
-    def to_date(self, text: str) -> date:
+    def to_value(self, cleaned: str) -> date:
         r"""Step through the instance's formats and try to make a date.
 
         Parameters
@@ -153,7 +133,7 @@ class ValidateDate(Validator[date]):
 
         Returns
         -------
-        date: the date the text represents
+        date: the date the text represents, or ``None`` for blanks
 
         Raises
         ------
@@ -161,22 +141,12 @@ class ValidateDate(Validator[date]):
         """
         for fmt in self._formats:
             try:
-                return datetime.strptime(text, fmt).date()
+                return datetime.strptime(cleaned, fmt).date()
             except ValueError:
                 continue
         raise ValueError(
-            f"'{text!r}' did not match any expected format: {self._formats}"
+            f"'{cleaned!r}' did not match any expected format: {self._formats}"
         )
-
-    def evaluate(self, text: str) -> float:
-        try:
-            self.to_date(text)
-            return 1.0
-        except ValueError:
-            return 0.0
-
-    def coerce(self, text: str) -> date:
-        return self.to_date(self.sanitize(text))
 
 
 class ValidateEnum(Validator[str]):
@@ -188,14 +158,10 @@ class ValidateEnum(Validator[str]):
         The string values for members of an enum, in order
     """
 
-    def __init__(self, allowed: Collection[str]):
+    def __init__(self, *allowed: str):
         self._values = frozenset(allowed)
 
-    def evaluate(self, text: str) -> float:
-        return 1.0 if text in self._values else 0.0
-
-    def coerce(self, text: str) -> str:
-        cleaned = self.sanitize(text)
+    def to_value(self, cleaned: str) -> str:
         if cleaned not in self._values:
             raise ValueError(f"'{cleaned}' not in {sorted(self._values)}")
         return cleaned
@@ -214,15 +180,13 @@ class ValidateFloat(Validator[float]):
         if decimal_character is None:
             decimal_character = "."
         self._dc = decimal_character
-        escaped = re.escape(decimal_character)
-        self._pattern = re.compile(rf"-?\d+({escaped}\d+)?")
 
-    def evaluate(self, text: str) -> float:
-        return 1.0 if self._pattern.fullmatch(text) else 0.0
-
-    def coerce(self, text: str) -> float:
-        cleaned = self.sanitize(text)
-        if self._dc != ".":
+    def to_value(self, cleaned: str) -> float:
+        if self._dc == ".":
+            return float(cleaned)
+        if "." in cleaned:
+            cleaned = cleaned.replace(".", self._dc)
+        else:
             cleaned = cleaned.replace(self._dc, ".")
         return float(cleaned)
 
@@ -230,42 +194,12 @@ class ValidateFloat(Validator[float]):
 class ValidateInt(Validator[int]):
     r"""recognizes potentially signed integers"""
 
-    def evaluate(self, text: str) -> float:
-        return 1.0 if re.fullmatch(r"-?\d+", text) else 0.0
-
-    def coerce(self, text: str) -> int:
-        return int(self.sanitize(text))
+    def to_value(self, cleaned: str) -> int:
+        return int(cleaned)
 
 
 class ValidateText(Validator[str]):
-    r"""Check for and penalize unmatched quotes.
+    r"""Just a passthrough"""
 
-    Parameters
-    ----------
-    quote_char: str | None
-        Defaults to double quote, but you can set it to what you need
-    penalty: float | None
-        Defaults to 0.4. Penalties outside of [0, 0.5) are coerced to 0
-    """
-
-    def __init__(self, quote_char: str | None = None, penalty: float | None = None):
-        if quote_char is None:
-            quote_char = r'"'
-        if penalty is None:
-            penalty = 0.4
-        self._quote = quote_char
-        if 0 <= penalty < 0.5:
-            self._good = 1.0 - penalty
-            self._bad = penalty
-        else:
-            self._good = 1.0
-            self._bad = 0.0
-
-    def evaluate(self, text: str) -> float:
-        r"""Base score for generic text; slightly penalize if it still has dangling outer quotes"""
-        if text.count(self._quote) % 2 != 0:
-            return self._bad
-        return self._good
-
-    def coerce(self, text: str) -> str:
-        return self.sanitize(text)
+    def to_value(self, cleaned: str) -> str:
+        return cleaned

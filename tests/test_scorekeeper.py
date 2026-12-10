@@ -146,10 +146,10 @@ def test_full_call_combines_all_heuristics(keeper: Scorekeeper):
     tokens = ['"Urgent: Server', ' DB down"']
 
     # Expected breakdown:
-    #   base validator:        0.60
+    #   base validator:        1.00
     #   bounded_by_quotes:    +0.40
     #   absorb_extra_delims:  +0.40
     #   merge_when_comma_sp:  +0.25
     #   length penalty:        0.00
     #   Total:                 1.65
-    assert keeper(tokens, spec) == pytest.approx(1.65)
+    assert keeper(tokens, spec) == pytest.approx(2.05)
