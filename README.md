@@ -64,7 +64,7 @@ from hercpycsv import (
     Fixer,
     Parser,
     Scorekeeper,
-    OUTDATED_AND_DOOMED,
+    Column,
     Schema,
     TextFeatures, 
     BoolColumn,
@@ -76,18 +76,18 @@ from hercpycsv import (
 
 # 1. Define your known schema in column order
 schema: Schema = {
-    "id": OUTDATED_AND_DOOMED(IntColumn()),
-    "created_at": OUTDATED_AND_DOOMED(DateColumn("%Y-%m-%d")),
-    "subject": OUTDATED_AND_DOOMED(
+    "id": Column(IntColumn()),
+    "created_at": Column(DateColumn("%Y-%m-%d")),
+    "subject": Column(
         TextColumn(),
         TextFeatures(is_free_text=True, max_expected_len=50),
     ),
-    "description": OUTDATED_AND_DOOMED(
+    "description": Column(
         TextColumn(),
         TextFeatures(is_free_text=True),
     ),
-    "status": OUTDATED_AND_DOOMED(EnumColumn(["OPEN", "CLOSED", "PENDING"])),
-    "active": OUTDATED_AND_DOOMED(BoolColumn()),
+    "status": Column(EnumColumn(["OPEN", "CLOSED", "PENDING"])),
+    "active": Column(BoolColumn()),
 }
 
 # 2. Initialize the parser (uses standard ',' and '"' dialect by default)

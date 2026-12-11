@@ -11,7 +11,7 @@ from .dialect import Dialect
 
 
 class ScoringRule(Protocol):  # pylint: disable=too-few-public-methods
-    r"""Any callable that assigns a value to a token merge"""
+    r"""Any callable that assigns a value to a token merge."""
 
     def __call__(self, merged: str, col: Column) -> float: ...
 
