@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from .validators import Validator
 
 __all__ = [
-    "TextFeatures",
+    "Layout",
     "Column",
     "Schema",
 ]
@@ -45,3 +45,17 @@ class Column:
 
 type Schema = dict[str, Column]
 r"""Schemas use keys, but with strict ordering, to track Column specifications."""
+
+
+@dataclass(frozen=True)
+class Layout:
+    r"""which columns a csv has and whether there is a header
+
+    Attributes
+    schema: Schema
+        a dictionary of Column objects
+    has_header: bool = True
+        most csvs have headers but it's not universal.
+    """
+    schema: Schema
+    has_header: bool = True

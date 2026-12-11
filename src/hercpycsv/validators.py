@@ -114,7 +114,7 @@ class ValidateDate(Validator[date]):
 
     Parameters
     ----------
-    args: str
+    *fmts: str
         One or more date formats to look for, defaults to ``r"%Y-%m-%d"``
     """
 
@@ -154,7 +154,7 @@ class ValidateEnum(Validator[str]):
 
     Parameters
     ----------
-    allowed: list[str]
+    *allowed: str
         The string values for members of an enum, in order
     """
 

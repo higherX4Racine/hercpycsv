@@ -2,7 +2,7 @@
 r"""parse csv-like data lines with a known schema"""
 
 from collections.abc import Generator, Iterable
-from csv import reader as Reader, QUOTE_NONE
+from csv import reader as CsvReader, QUOTE_NONE
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -47,7 +47,7 @@ class Parser:
         dialect = self.fixer.keeper.dialect
         expected_cols = len(self.schema)
         # QUOTE_NONE prevents an unclosed quote from corrupting subsequent rows
-        reader = Reader(lines, delimiter=dialect.delimiter, quoting=QUOTE_NONE)
+        reader = CsvReader(lines, delimiter=dialect.delimiter, quoting=QUOTE_NONE)
 
         for line_num, raw_tokens in enumerate(reader, start=1):
             if not raw_tokens:
