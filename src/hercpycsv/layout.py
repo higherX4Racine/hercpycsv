@@ -20,6 +20,7 @@ class Layout:
     r"""which columns a csv has and whether there is a header
 
     Attributes
+    ==========
     schema: Schema
         a dictionary of Column objects
     has_header: bool = True

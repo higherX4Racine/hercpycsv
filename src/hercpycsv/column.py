@@ -1,9 +1,9 @@
 ## Copyright (C) 2026 by Higher Expectations for Racine County
-r"""Cribbed from Google Gemini 4 Hydrogen"""
+r"""Heavily refactored from a plan by Google Gemini 4 Hydrogen"""
 
 from abc import ABC, abstractmethod
 from datetime import date, datetime
-
+from functools import lru_cache
 from typing import final
 
 __all__ = [
@@ -12,6 +12,7 @@ __all__ = [
     "DateColumn",
     "EnumColumn",
     "FloatColumn",
+    "IntColumn",
     "TextColumn",
     "TRUTHY",
     "FALSEY",
@@ -55,10 +56,10 @@ class Column[T](ABC):
         return self.to_value(cleaned)
 
 
-TRUTHY: set[str] = {"true", "t", "yes", "y", "1", "on"}
+TRUTHY = frozenset(["true", "t", "yes", "y", "1", "on"])
 r"""Values that count as ``True`` when appearing in a boolean-typed column."""
 
-FALSEY: set[str] = {"false", "f", "no", "n", "0", "off"}
+FALSEY = frozenset(["false", "f", "no", "n", "0", "off"])
 r"""Values that count as ``False`` when appearing in a boolean-typed column."""
 
 
@@ -83,8 +84,14 @@ class BoolColumn(Column[bool]):
     def __init__(
         self, truthies: set[str] | None = None, falsies: set[str] | None = None
     ):
-        self._truthies = TRUTHY if truthies is None else truthies
-        self._falsies = FALSEY if falsies is None else falsies
+        self._truthies = (
+            TRUTHY
+            if truthies is None
+            else frozenset(self.sanitize(v) for v in truthies)
+        )
+        self._falsies = (
+            FALSEY if falsies is None else frozenset(self.sanitize(v) for v in falsies)
+        )
 
     @staticmethod
     def datatype() -> type[bool]:
@@ -152,14 +159,12 @@ class DateColumn(Column[date]):
         ------
         ValueError: if the date cannot be parsed by any of the instance's formats.
         """
-        for fmt in self._formats:
-            try:
-                return datetime.strptime(cleaned, fmt).date()
-            except ValueError:
-                continue
-        raise ValueError(
-            f"'{cleaned!r}' did not match any expected format: {self._formats}"
-        )
+        parsed = parse_date(cleaned, self._formats)
+        if parsed is None:
+            raise ValueError(
+                f"'{cleaned!r}' did not match any expected format: {self._formats}"
+            )
+        return parsed
 
 
 class EnumColumn(Column[str]):
@@ -246,3 +251,22 @@ class TextColumn(Column[str]):
 
     def to_value(self, cleaned: str) -> str:
         return cleaned
+
+
+DATE_CACHE_SIZE = 4096
+r"""How many distinct (text, formats) pairs to remember, valid or not."""
+
+
+@lru_cache(maxsize=DATE_CACHE_SIZE)
+def parse_date(cleaned: str, formats: tuple[str, ...]) -> date | None:
+    r"""Try each format in order; ``None`` means none of them matched.
+
+    Failures are cached too: the Fixer asks date columns to validate many
+    strings that aren't dates, and ``lru_cache`` doesn't remember exceptions.
+    """
+    for fmt in formats:
+        try:
+            return datetime.strptime(cleaned, fmt).date()
+        except ValueError:
+            continue
+    return None

@@ -6,7 +6,7 @@
 :maxdepth: 2
 :caption: Contents
 
-api
+api/modules
 ```
 
 ```{toctree}

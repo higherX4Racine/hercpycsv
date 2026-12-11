@@ -14,6 +14,8 @@ from hercpycsv.column import (
     FloatColumn,
     IntColumn,
     TextColumn,
+    parse_date,
+    DATE_CACHE_SIZE,
 )
 
 ALLOWED: tuple[str, ...] = ("foo", "bar")
@@ -239,3 +241,83 @@ def test_text_column_settings():
     column = TextColumn(is_free=True, max_len=50)
     assert column.is_free_text is True
     assert column.max_expected_len == 50
+
+# ---------------------------------------------------------------------------
+# The shared date cache
+# ---------------------------------------------------------------------------
+
+
+def cache_info():
+    r"""The date cache's statistics; pylint misreads ``lru_cache`` attributes."""
+    return parse_date.cache_info()  # pylint: disable=no-value-for-parameter
+
+
+def test_each_test_starts_with_an_empty_date_cache():
+    assert cache_info().currsize == 0
+
+
+def test_date_cache_has_the_configured_size():
+    assert cache_info().maxsize == DATE_CACHE_SIZE
+
+
+def test_repeated_dates_are_parsed_once():
+    column = DateColumn()
+
+    first = column.coerce("1977-10-02")
+    second = column.coerce("1977-10-02")
+
+    assert first == date(1977, 10, 2)
+    assert second is first
+    assert cache_info()[:2] == (1, 1)  # hits, misses
+
+
+def test_failed_parses_are_cached():
+    column = DateColumn()
+
+    assert column.validate("not a date") == 0.0
+    assert column.validate("not a date") == 0.0
+    assert cache_info()[:2] == (1, 1)
+
+
+def test_cached_failures_still_raise_on_coerce():
+    column = DateColumn()
+    msg = escape("'not a date'") + ".*did not match any expected format"
+
+    for _ in range(2):
+        with pytest.raises(ValueError, match=msg):
+            column.coerce("not a date")
+
+
+def test_blank_cells_are_coerced_without_the_date_cache():
+    assert DateColumn().coerce("   ") is None
+    assert cache_info().currsize == 0
+
+
+def test_columns_with_different_formats_keep_separate_entries():
+    month_first = DateColumn(r"%m/%d/%Y")
+    day_first = DateColumn(r"%d/%m/%Y")
+
+    assert month_first.coerce("01/02/2003") == date(2003, 1, 2)
+    assert day_first.coerce("01/02/2003") == date(2003, 2, 1)
+    assert cache_info()[:2] == (0, 2)
+
+
+def test_columns_with_the_same_formats_share_entries():
+    DateColumn().coerce("1977-10-02")
+    DateColumn(r"%Y-%m-%d").coerce("1977-10-02")
+
+    assert cache_info()[:2] == (1, 1)
+
+
+@pytest.mark.parametrize(
+    ("formats", "expected"),
+    [
+        ((r"%m/%d/%Y", r"%d/%m/%Y"), date(2003, 1, 2)),
+        ((r"%d/%m/%Y", r"%m/%d/%Y"), date(2003, 2, 1)),
+    ],
+)
+def test_first_matching_format_wins_and_stays_cached(formats, expected):
+    column = DateColumn(*formats)
+
+    assert column.coerce("01/02/2003") == expected
+    assert column.coerce("01/02/2003") == expected

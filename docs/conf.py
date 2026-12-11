@@ -1,6 +1,13 @@
 ## Copyright (C) 2026 by Higher Expectations for Racine County
 """Sphinx configuration for hercpycsv documentation."""
 
+import os
+
+# sphinx.ext.apidoc applies per-module automodule_options to submodule pages only;
+# the package page reads this variable, so set it before the extension loads.
+os.environ["SPHINX_APIDOC_OPTIONS"] = "members,show-inheritance,ignore-module-all"
+
+
 # -- Project information -----------------------------------------------------
 
 from hercpycsv.__about__ import __version__ as release
@@ -53,3 +60,16 @@ html_theme = "alabaster"
 language = "en"
 html_static_path = ["_static"]
 html_logo = "_static/transparent_logo_156px.png"
+
+# -- API pages generated at build time (sphinx.ext.apidoc, Sphinx 8.2+) --------
+
+extensions.append("sphinx.ext.apidoc")
+apidoc_modules = [
+    {
+        "path": "../src/hercpycsv",
+        "destination": "api",
+        "separate_modules": True,
+        "module_first": True,
+        "automodule_options": {"members", "show-inheritance"},
+    },
+]
