@@ -7,19 +7,24 @@ from datetime import date, datetime
 from typing import final
 
 __all__ = [
-    "Validator",
-    "ValidateBool",
-    "ValidateDate",
-    "ValidateEnum",
-    "ValidateFloat",
-    "ValidateText",
+    "Column",
+    "BoolColumn",
+    "DateColumn",
+    "EnumColumn",
+    "FloatColumn",
+    "TextColumn",
     "TRUTHY",
     "FALSEY",
 ]
 
 
-class Validator[T](ABC):
+class Column[T](ABC):
     r"""Generic class for examining how well a string matches a type"""
+
+    @staticmethod
+    def datatype() -> type[T]:
+        r"""Override for type introspection"""
+        raise NotImplementedError("Please define this column's type")
 
     @abstractmethod
     def to_value(self, cleaned: str) -> T:
@@ -57,7 +62,7 @@ FALSEY: set[str] = {"false", "f", "no", "n", "0", "off"}
 r"""Values that count as ``False`` when appearing in a boolean-typed column."""
 
 
-class ValidateBool(Validator[bool]):
+class BoolColumn(Column[bool]):
     r"""try to match an input with specific values for True or False
 
     Parameters
@@ -80,6 +85,10 @@ class ValidateBool(Validator[bool]):
     ):
         self._truthies = TRUTHY if truthies is None else truthies
         self._falsies = FALSEY if falsies is None else falsies
+
+    @staticmethod
+    def datatype() -> type[bool]:
+        return bool
 
     def sanitize(self, text: str) -> str:
         return text.strip().lower()
@@ -109,7 +118,7 @@ class ValidateBool(Validator[bool]):
         )
 
 
-class ValidateDate(Validator[date]):
+class DateColumn(Column[date]):
     r"""Look for dates in an expected format
 
     Parameters
@@ -121,7 +130,11 @@ class ValidateDate(Validator[date]):
     def __init__(self, *fmts: str):
         if not fmts:
             fmts = (r"%Y-%m-%d",)
-        self._formats = frozenset(fmts)
+        self._formats = tuple(fmts)
+
+    @staticmethod
+    def datatype() -> type[date]:
+        return date
 
     def to_value(self, cleaned: str) -> date:
         r"""Step through the instance's formats and try to make a date.
@@ -149,7 +162,7 @@ class ValidateDate(Validator[date]):
         )
 
 
-class ValidateEnum(Validator[str]):
+class EnumColumn(Column[str]):
     r"""Compare a text value to members of an enum.
 
     Parameters
@@ -159,7 +172,11 @@ class ValidateEnum(Validator[str]):
     """
 
     def __init__(self, *allowed: str):
-        self._values = frozenset(allowed)
+        self._values = tuple(allowed)
+
+    @staticmethod
+    def datatype() -> type[str]:
+        return str
 
     def to_value(self, cleaned: str) -> str:
         if cleaned not in self._values:
@@ -167,7 +184,7 @@ class ValidateEnum(Validator[str]):
         return cleaned
 
 
-class ValidateFloat(Validator[float]):
+class FloatColumn(Column[float]):
     r"""recognizes real numbers
 
     Parameters
@@ -181,6 +198,10 @@ class ValidateFloat(Validator[float]):
             decimal_character = "."
         self._dc = decimal_character
 
+    @staticmethod
+    def datatype() -> type[float]:
+        return float
+
     def to_value(self, cleaned: str) -> float:
         if self._dc == ".":
             return float(cleaned)
@@ -191,15 +212,37 @@ class ValidateFloat(Validator[float]):
         return float(cleaned)
 
 
-class ValidateInt(Validator[int]):
+class IntColumn(Column[int]):
     r"""recognizes potentially signed integers"""
+
+    @staticmethod
+    def datatype() -> type[int]:
+        return int
 
     def to_value(self, cleaned: str) -> int:
         return int(cleaned)
 
 
-class ValidateText(Validator[str]):
-    r"""Just a passthrough"""
+class TextColumn(Column[str]):
+    r"""Strips whitespace but otherwise a no-op"""
+
+    def __init__(self, is_free: bool = False, max_len: int = -1):
+        self._is_free = is_free
+        self._max_len = max_len
+
+    @property
+    def is_free_text(self) -> bool:
+        r"""Free text columns are usually long and make useful token sponges"""
+        return self._is_free
+
+    @property
+    def max_expected_len(self) -> int:
+        r"""Some free text columns don't want to absorb too much text."""
+        return self._max_len
+
+    @staticmethod
+    def datatype() -> type[str]:
+        return str
 
     def to_value(self, cleaned: str) -> str:
         return cleaned

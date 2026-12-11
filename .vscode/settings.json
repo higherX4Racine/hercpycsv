@@ -8,6 +8,8 @@
         "--cov",
         "-p",
         "no:cacheprovider",
+        "--rootdir",
+        "${workspaceFolder}",
         "tests"
     ],
     "python.testing.pytestEnabled": true,

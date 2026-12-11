@@ -17,30 +17,30 @@
 
 .. autoclass:: hercpycsv.ScoringOptions
 
-.. autoclass:: hercpycsv.Column
+.. autoclass:: hercpycsv.OUTDATED_AND_DOOMED
 
 .. autoclass:: hercpycsv.TextFeatures
 
 .. py:type:: hercpycsv.Schema
-   :canonical: dict[str, hercpycsv.Column]
+   :canonical: dict[str, hercpycsv.OUTDATED_AND_DOOMED]
 
-   Ordered mapping from column names to :class:`Column` specifications.
+   Ordered mapping from column names to :class:`OUTDATED_AND_DOOMED` specifications.
 ```
 
-## Type Validators
+## Type Columns
 
 ```{eval-rst}
-.. autoclass:: hercpycsv.Validator
+.. autoclass:: hercpycsv.Column
 
-.. autoclass:: hercpycsv.ValidateBool
+.. autoclass:: hercpycsv.BoolColumn
 
-.. autoclass:: hercpycsv.ValidateDate
+.. autoclass:: hercpycsv.DateColumn
 
-.. autoclass:: hercpycsv.ValidateEnum
+.. autoclass:: hercpycsv.EnumColumn
 
-.. autoclass:: hercpycsv.ValidateFloat
+.. autoclass:: hercpycsv.FloatColumn
 
-.. autoclass:: hercpycsv.ValidateInt
+.. autoclass:: hercpycsv.IntColumn
 
-.. autoclass:: hercpycsv.ValidateText
+.. autoclass:: hercpycsv.TextColumn
 ```

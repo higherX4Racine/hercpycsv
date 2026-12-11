@@ -46,7 +46,6 @@ features = [
 [tool.hatch.envs.default.scripts]
 build-docs = "sphinx-build -W -b html docs docs/_build/html"
 serve-docs = "sphinx-autobuild docs docs/_build/html --watch src/hercpycsv --watch README.md"
-ingest = "hercpysis.infinite_campus.__main__:main"
 
 [tool.hatch.envs.types]
 extra-dependencies = [

@@ -1,15 +1,14 @@
+
 import pytest
 
-
-@pytest.fixture
-def limitless():
-    from hercpycsv.structures import TextFeatures
-
-    return TextFeatures(is_free_text=True)
+from hercpycsv import build_standard_rules, Dialect, ScoringRule
 
 
-@pytest.fixture
-def limited():
-    from hercpycsv.structures import TextFeatures
+@pytest.fixture(scope="function")
+def standard_dialect() -> Dialect:
+    return Dialect()
 
-    return TextFeatures(is_free_text=True, max_expected_len=40)
+
+@pytest.fixture(scope="function")
+def standard_rules(standard_dialect) -> list[ScoringRule]:
+    return build_standard_rules(standard_dialect)
