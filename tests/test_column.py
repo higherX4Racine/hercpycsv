@@ -16,7 +16,7 @@ from hercpycsv.column import (
     TextColumn,
 )
 
-ALLOWED: tuple[str,...] = ("foo", "bar")
+ALLOWED: tuple[str, ...] = ("foo", "bar")
 BOOLEANS: dict[str, set[str]] = {"truthies": {"t", "y"}, "falsies": {"f", "n"}}
 
 
@@ -177,3 +177,65 @@ def test_enum_validator_with_bad_coercion():
     msg = "'Hork' not in ['bar', 'foo']"
     with pytest.raises(ValueError, match=escape(msg)):
         column.coerce("Hork")
+
+
+# One configured column of each type, with a value it accepts.
+EVERY_COLUMN: list[tuple[Column[Any], type, str]] = [
+    (BoolColumn(), bool, "yes"),
+    (DateColumn(), date, "1977-10-02"),
+    (EnumColumn(*ALLOWED), str, "foo"),
+    (FloatColumn(), float, "3.14"),
+    (IntColumn(), int, "42"),
+    (TextColumn(), str, "forty-two"),
+]
+EVERY_COLUMN_IDS = ["bool", "date", "enum", "float", "int", "text"]
+
+
+def test_base_datatype_must_be_overridden():
+    with pytest.raises(NotImplementedError, match="define this column's type"):
+        Column.datatype()
+
+
+@pytest.mark.parametrize(
+    ("column", "datatype", "_"), EVERY_COLUMN, ids=EVERY_COLUMN_IDS
+)
+def test_datatype(column, datatype, _):
+    assert column.datatype() is datatype
+
+
+@pytest.mark.parametrize(
+    ("column", "datatype", "text"), EVERY_COLUMN, ids=EVERY_COLUMN_IDS
+)
+def test_coerce_returns_the_declared_datatype(column, datatype, text):
+    assert isinstance(column.coerce(text), datatype)
+
+
+@pytest.mark.parametrize(("column", "_", "text"), EVERY_COLUMN, ids=EVERY_COLUMN_IDS)
+def test_outer_whitespace_is_ignored(column, _, text):
+    assert column.validate(f"  {text}\t") == 1.0
+    assert column.coerce(f"  {text}\t") == column.coerce(text)
+
+
+@pytest.mark.parametrize(("column", "_", "__"), EVERY_COLUMN, ids=EVERY_COLUMN_IDS)
+@pytest.mark.parametrize(
+    "blank", ["", "   ", "\t", None], ids=["empty", "spaces", "tab", "none"]
+)
+def test_blank_cells_coerce_to_none(column, _, __, blank):
+    assert column.coerce(blank) is None
+
+
+@pytest.mark.parametrize("text", ["YES", "Off", " TRUE "])
+def test_bool_ignores_case(text):
+    assert BoolColumn().validate(text) == 1.0
+
+
+def test_text_column_defaults():
+    column = TextColumn()
+    assert column.is_free_text is False
+    assert column.max_expected_len == -1
+
+
+def test_text_column_settings():
+    column = TextColumn(is_free=True, max_len=50)
+    assert column.is_free_text is True
+    assert column.max_expected_len == 50

@@ -53,11 +53,9 @@ class Fixer:
                 if previous is None:
                     continue
 
-                total_score = previous.score
-                if end > start:
-                    total_score += self.merge_score(
-                        self.merge_and_squish(tokens[start:end]), column
-                    )
+                total_score = previous.score + self.merge_score(
+                    self.merge_and_squish(tokens[start:end]), column
+                )
 
                 current = states.get((c, end))
 
