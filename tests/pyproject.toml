@@ -5,4 +5,5 @@ disable = [
     "protected-access",            # Unit tests calling _private helper functions
     "missing-function-docstring",
     "missing-module-docstring",
+    "import-outside-toplevel"
 ]

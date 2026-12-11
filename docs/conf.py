@@ -49,7 +49,7 @@ toc_object_entries_show_parents = "hide"
 
 # -- HTML output options -----------------------------------------------------
 
-html_theme = "furo"
+html_theme = "alabaster"
 language = "en"
 html_static_path = ["_static"]
 html_logo = "_static/transparent_logo_156px.png"

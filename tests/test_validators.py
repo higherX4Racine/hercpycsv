@@ -16,55 +16,107 @@ from hercpycsv.validators import (
     ValidateText,
 )
 
-ALLOWED: list[str] = ["foo", "bar"]
+ALLOWED: tuple[str,...] = ("foo", "bar")
 BOOLEANS: dict[str, set[str]] = {"truthies": {"t", "y"}, "falsies": {"f", "n"}}
 
 
+@pytest.fixture(scope="function")
+def build_validator():
+    def func(val_class: type[Validator[Any]], setup: Any) -> Validator[Any]:
+        if isinstance(setup, tuple):
+            return val_class(*setup)
+        if isinstance(setup, dict):
+            return val_class(**setup)
+        return val_class()
+
+    return func
+
+
 @pytest.mark.parametrize(
-    "val_class,setup,text,should_be",
+    "setup,text,should_be",
     [
-        (ValidateBool, None, "on", 1.0),
-        (ValidateBool, None, "off", 1.0),
-        (ValidateBool, BOOLEANS, "1", 0.0),
-        (ValidateBool, BOOLEANS, "y", 1.0),
-        (ValidateDate, None, "10-01-1977", 0.0),
-        (ValidateDate, None, "1977-10-02", 1.0),
-        (ValidateDate, {"fmt": r"%m-%d-%Y"}, "10-03-1977", 1.0),
-        (ValidateDate, {"fmt": r"%m-%d-%Y"}, "1977-10-04", 0.0),
-        (ValidateDate, {"iso": r"%Y-%m-%d", "us": r"%m-%d-%Y"}, "10-05-1977", 1.0),
-        (ValidateDate, {"iso": r"%Y-%m-%d", "us": r"%m-%d-%Y"}, "1977-10-06", 1.0),
-        (ValidateEnum, {"allowed": ALLOWED}, "foo", 1.0),
-        (ValidateEnum, {"allowed": ALLOWED}, "baz", 0.0),
-        (ValidateFloat, None, "3.14", 1.0),
-        (ValidateFloat, None, "3,14", 0.0),
-        (ValidateFloat, {"decimal_character": ","}, "3.14", 0.0),
-        (ValidateFloat, {"decimal_character": ","}, "3,14", 1.0),
-        (ValidateFloat, {"decimal_character": "."}, "3.14", 1.0),
-        (ValidateFloat, {"decimal_character": "."}, "3,14", 0.0),
-        (ValidateInt, None, "-42", 1.0),
-        (ValidateInt, None, "420", 1.0),
-        (ValidateInt, None, "-42.0", 0.0),
-        (ValidateInt, None, "forty-two", 0.0),
-        (ValidateText, None, "forty-two", 0.6),
-        (ValidateText, None, r'"forty-two', 0.4),
-        (ValidateText, {"penalty": 0.1}, "forty-two", 0.9),
-        (ValidateText, {"penalty": 0.1}, r'"forty-two', 0.1),
-        (ValidateText, {"penalty": 0.5}, "forty-two", 1.0),
-        (ValidateText, {"penalty": 0.5}, r'"forty-two', 0.0),
-        (ValidateText, {"quote_char": r"'"}, r"'forty-two", 0.4),
-        (ValidateText, {"quote_char": r"'"}, r'"forty-two', 0.6),
-        (ValidateText, {"penalty": 0.1, "quote_char": r"'"}, r"'forty-two", 0.1),
-        (ValidateText, {"penalty": 0.1, "quote_char": r"'"}, r'"forty-two', 0.9),
+        (None, "on", 1.0),
+        (None, "off", 1.0),
+        (BOOLEANS, "1", 0.0),
+        (BOOLEANS, "y", 1.0),
+        (None, "", 0.0),
+        (None, None, 0.0),
     ],
 )
-def test_validation(
-    val_class: type[Validator],
-    setup: dict[str, Any] | None,
-    text: str,
-    should_be: float,
-):
+def test_validate_bool(build_validator, setup, text, should_be):
+    validator = build_validator(ValidateBool, setup)
+    assert validator.validate(text) == should_be
+
+
+@pytest.mark.parametrize(
+    "setup,text,should_be",
+    [
+        (None, "10-01-1977", 0.0),
+        (None, "1977-10-02", 1.0),
+        ((r"%m-%d-%Y",), "10-03-1977", 1.0),
+        ((r"%m-%d-%Y",), "1977-10-04", 0.0),
+        ((r"%Y-%m-%d", r"%m-%d-%Y"), "10-05-1977", 1.0),
+        ((r"%Y-%m-%d", r"%m-%d-%Y"), "1977-10-06", 1.0),
+        (None, "", 0.0),
+        (None, None, 0.0),
+    ],
+)
+def test_validate_date(build_validator, setup, text, should_be):
+    validator = build_validator(ValidateDate, setup)
+    assert validator.validate(text) == should_be
+
+
+@pytest.mark.parametrize("text,should_be", [("foo", 1.0), ("baz", 0.0)])
+def test_validate_enum(text, should_be):
+    validator = ValidateEnum(*ALLOWED)
+    assert validator.validate(text) == should_be
+
+
+@pytest.mark.parametrize(
+    "setup,text,should_be",
+    [
+        (None, "3.14", 1.0),
+        (None, "3,14", 0.0),
+        (None, "", 0.0),
+        (None, None, 0.0),
+        (",", "3.14", 0.0),
+        (",", "3,14", 1.0),
+        (".", "3.14", 1.0),
+        (".", "3,14", 0.0),
+    ],
+)
+def test_validate_float(setup, text, should_be):
+    validator = ValidateFloat(setup)
+    assert validator.validate(text) == should_be
+
+
+@pytest.mark.parametrize(
+    "text,should_be",
+    [
+        ("-42", 1.0),
+        ("420", 1.0),
+        ("-42.0", 0.0),
+        ("forty-two", 0.0),
+        ("", 0.0),
+        (None, 0.0),
+    ],
+)
+def test_validate_integer(text, should_be):
+    validator = ValidateInt()
+    assert validator.validate(text) == should_be
+
+
+@pytest.mark.parametrize(
+    "text,should_be",
+    [
+        ("forty-two", 1.0),
+        (r'"forty-two', 1.0),
+        (r"'forty-two", 1.0),
+    ],
+)
+def test_validate_text(text: str, should_be: float):
     r"""Any non-raising version of text validation"""
-    validator = val_class(**setup) if setup is not None else val_class()
+    validator = ValidateText()
     assert validator.validate(text) == should_be
 
 
@@ -76,23 +128,24 @@ def test_validation(
         (ValidateBool, BOOLEANS, "y", True),
         (ValidateBool, BOOLEANS, "n", False),
         (ValidateDate, None, "1977-10-02", date(1977, 10, 2)),
-        (ValidateDate, {"fmt": r"%m-%d-%Y"}, "10-03-1977", date(1977, 10, 3)),
+        (ValidateDate, None, None, None),
+        (ValidateDate, (r"%m-%d-%Y",), "10-03-1977", date(1977, 10, 3)),
         (
             ValidateDate,
-            {"iso": r"%Y-%m-%d", "us": r"%m-%d-%Y"},
+            (r"%m-%d-%Y", r"%Y-%m-%d"),
             "10-05-1977",
             date(1977, 10, 5),
         ),
         (
             ValidateDate,
-            {"iso": r"%Y-%m-%d", "us": r"%m-%d-%Y"},
+            (r"%m-%d-%Y", r"%Y-%m-%d"),
             "1977-10-06",
             date(1977, 10, 6),
         ),
-        (ValidateEnum, {"allowed": ALLOWED}, "foo", "foo"),
+        (ValidateEnum, ALLOWED, "foo", "foo"),
         (ValidateFloat, None, "3.14", 3.14),
-        (ValidateFloat, {"decimal_character": ","}, "6,28", 6.28),
-        (ValidateFloat, {"decimal_character": "."}, "9.42", 9.42),
+        (ValidateFloat, (",",), "-6,28", -6.28),
+        (ValidateFloat, (".",), "-9.42", -9.42),
         (ValidateInt, None, "-42", -42),
         (ValidateInt, None, "420", 420),
         (ValidateText, None, "forty-two", "forty-two"),
@@ -100,13 +153,14 @@ def test_validation(
     ],
 )
 def test_coercion(
+    build_validator,
     val_class: type[Validator],
     setup: dict[str, Any] | None,
     text: str,
     should_be: Any,
 ):
     r"""Any non-raising version of text validation"""
-    validator = val_class(**setup) if setup is not None else val_class()
+    validator = build_validator(val_class, setup)
     assert validator.coerce(text) == should_be
 
 
@@ -119,7 +173,7 @@ def test_date_validator_with_just_args():
 
 def test_enum_validator_with_bad_coercion():
     "my snazzy paramerization can't handle this particular result"
-    validator = ValidateEnum(ALLOWED)
+    validator = ValidateEnum(*ALLOWED)
     msg = "'Hork' not in ['bar', 'foo']"
     with pytest.raises(ValueError, match=escape(msg)):
         validator.coerce("Hork")
