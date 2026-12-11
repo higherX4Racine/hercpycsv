@@ -16,7 +16,7 @@ from hercpycsv.validators import (
     ValidateText,
 )
 
-ALLOWED: tuple[str] = ("foo", "bar")
+ALLOWED: tuple[str,...] = ("foo", "bar")
 BOOLEANS: dict[str, set[str]] = {"truthies": {"t", "y"}, "falsies": {"f", "n"}}
 
 
@@ -25,7 +25,7 @@ def build_validator():
     def func(val_class: type[Validator[Any]], setup: Any) -> Validator[Any]:
         if isinstance(setup, tuple):
             return val_class(*setup)
-        elif isinstance(setup, dict):
+        if isinstance(setup, dict):
             return val_class(**setup)
         return val_class()
 
