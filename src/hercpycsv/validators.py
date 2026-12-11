@@ -102,7 +102,7 @@ class ValidateBool(Validator[bool]):
         """
         if cleaned in self._truthies:
             return True
-        elif cleaned in self._falsies:
+        if cleaned in self._falsies:
             return False
         raise ValueError(
             f"'{cleaned}' could not be parsed as either ``True`` or ``False``."

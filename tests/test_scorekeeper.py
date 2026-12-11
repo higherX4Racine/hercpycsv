@@ -127,7 +127,7 @@ def test_score_length_of_text(
 def test_empty_tokens_returns_empty_cell_score(
     keeper: Scorekeeper, options: ScoringOptions
 ):
-    spec = Column("col", ValidateText())
+    spec = Column(ValidateText())
     assert keeper([], spec) == pytest.approx(options.empty_cell_score)
 
 

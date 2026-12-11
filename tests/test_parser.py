@@ -133,7 +133,9 @@ def test_reconstruct_two_adjacent_free_text_columns(
 def test_length_cap_pushes_extra_tokens_into_second_text_column(
     adjacent_text_schema: Schema,
 ):
-    """When quotes are missing, max_expected_len on ``subject`` steers overflow into ``description``."""
+    """When quotes are missing,
+    max_expected_len on ``subject`` steers overflow
+    into ``description``."""
     parser = Parser(adjacent_text_schema)
     # ``subject`` has max_expected_len=40; merging the long clause into ``subject`` exceeds 40 chars
     raw_line = (
@@ -149,7 +151,7 @@ def test_length_cap_pushes_extra_tokens_into_second_text_column(
         "Detailed explanation that is much longer than forty characters, "
         "with extra prose clauses"
     )
-    assert row["active"] == True
+    assert row["active"] is True
 
 
 def test_custom_pipe_delimiter(single_text_schema: Schema):
