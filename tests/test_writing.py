@@ -13,8 +13,8 @@ from hercpycsv import (
     Parser,
     TextColumn,
 )
-from hercpycsv.writing import TableWriter, ColumnSettings, OutputDialect
-
+from hercpycsv import TableWriter, OutputDialect
+from hercpycsv.writing import ColumnSettings
 
 @pytest.fixture(scope="module")
 def csv_dialect() -> OutputDialect:

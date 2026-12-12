@@ -24,11 +24,10 @@ from .rules import (
     PunishLongText,
     ScoreQuotes,
 )
-# from .writing import (
-#     TableWriter,
-#     OutputDialect,
-#     Formatter,
-# )
+from .writing import (
+    TableWriter,
+    OutputDialect,
+)
 
 __all__ = [
     "Column",
@@ -49,8 +48,8 @@ __all__ = [
     "PromoteProse",
     "PunishLongText",
     "ScoreQuotes",
-#    "TableWriter",
-#    "OutputDialect",
+    "TableWriter",
+    "OutputDialect",
     "Formatter",
     "build_standard_rules",
 ]
