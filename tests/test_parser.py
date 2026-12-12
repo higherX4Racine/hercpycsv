@@ -8,44 +8,12 @@ import pytest
 from hercpycsv import (
     Dialect,
     Parser,
-    Layout,
-    BoolColumn,
-    DateColumn,
-    EnumColumn,
-    FloatColumn,
-    IntColumn,
-    TextColumn,
 )
-
-
-@pytest.fixture
-def single_text_layout() -> Layout:
-    return Layout(
-        schema={
-            "id": IntColumn(),
-            "created_at": DateColumn(r"%Y-%m-%d"),
-            "notes": TextColumn(),
-            "status": EnumColumn("OPEN", "CLOSED", "PENDING"),
-            "amount": FloatColumn(),
-        }
-    )
 
 
 @pytest.fixture
 def single_text_parser(single_text_layout, standard_dialect, standard_rules):
     return Parser(standard_dialect, single_text_layout, *standard_rules)
-
-
-@pytest.fixture
-def adjacent_text_layout() -> Layout:
-    return Layout(
-        schema={
-            "id": IntColumn(),
-            "subject": TextColumn(max_len=40),
-            "description": TextColumn(),
-            "active": BoolColumn(),
-        }
-    )
 
 
 @pytest.fixture

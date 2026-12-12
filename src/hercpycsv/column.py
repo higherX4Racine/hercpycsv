@@ -11,7 +11,7 @@ class Column[T](ABC):
 
     @staticmethod
     def datatype() -> type[T]:
-        r"""Override for type introspection"""
+        r"""Override for type introspection."""
         raise NotImplementedError("Please define this column's type")
 
     @abstractmethod
