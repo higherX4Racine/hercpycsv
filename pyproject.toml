@@ -10,9 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
 keywords = []
-authors = [
-  { name = "Ben Taft", email = "ben.taft@career2cradle.org" },
-]
+authors = [{ name = "Ben Taft", email = "ben.taft@career2cradle.org" }]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Programming Language :: Python",
@@ -39,19 +37,15 @@ path = "src/hercpycsv/__about__.py"
 [tool.hatch.envs.default]
 type = "virtual"
 path = ".venv"
-features = [
-  "dev"
-]
+features = ["dev"]
 
 [tool.hatch.envs.default.scripts]
-build-docs = "sphinx-build -W -b html docs docs/_build/html"
-serve-docs = "sphinx-autobuild docs docs/_build/html --watch src/hercpycsv --watch README.md"
-ingest = "hercpysis.infinite_campus.__main__:main"
+# build-docs = "sphinx-build -W -b html docs docs/_build/html"
+build-docs = "sphinx-build -W --keep-going -E -b html docs docs/_build/html"
+serve-docs = "sphinx-autobuild docs docs/_build/html --watch src/hercpycsv --watch README.md --ignore \"*/docs/api/*\""
 
 [tool.hatch.envs.types]
-extra-dependencies = [
-  "mypy>=1.0.0",
-]
+extra-dependencies = ["mypy>=1.0.0"]
 [tool.hatch.envs.types.scripts]
 check = "mypy --install-types --non-interactive {args:src/hercpycsv tests}"
 
@@ -74,10 +68,10 @@ reportUnknownVariableType = "none"
 strict = true
 testpaths = ["tests"]
 addopts = [
-    "-ra",
-    "--import-mode=importlib",
-    # remove when using VS Code's built-in coverage ui "--cov=hercpycsv",
-    "--cov-report=term-missing",
+  "-ra",
+  "--import-mode=importlib",
+  # remove when using VS Code's built-in coverage ui "--cov=hercpycsv",
+  "--cov-report=term-missing",
 ]
 
 # --- coverage.py (used by pytest-cov) ---------------------------------------
@@ -85,9 +79,7 @@ addopts = [
 source_pkgs = ["hercpycsv"]
 branch = true
 parallel = true
-omit = [
-  "src/hercpycsv/__about__.py",
-]
+omit = ["src/hercpycsv/__about__.py"]
 
 [tool.coverage.paths]
 hercpycsv = ["src/hercpycsv", "*/hercpycsv/src/hercpycsv"]
@@ -98,4 +90,6 @@ exclude_lines = [
   "no cov",
   "if __name__ == .__main__.:",
   "if TYPE_CHECKING:",
+  "@(abc\\.)?abstractmethod",
+  "class .*\\bProtocol\\):",
 ]

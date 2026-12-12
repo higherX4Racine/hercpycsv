@@ -37,7 +37,7 @@ Instead of treating tokenization and type validation as separate steps, `hercpyc
 1. **Quote-Agnostic Tokenization:** Reads raw lines with `quoting=csv.QUOTE_NONE` so an unclosed quote on one line never swallows subsequent records.
 2. **Fast Path for Clean Rows:** Rows matching the expected column count skip reconstruction, normalize outer quotes, and coerce directly to Python types.
 3. **Dynamic Programming Row Reconstruction:** When a row produces too many tokens due to unescaped delimiters, `Fixer` evaluates contiguous token merges across your schema using `Scorekeeper`:
-   * **Type Validators (`Validator[T]`):** Scores candidate cells against strict types (`int`, `float`, `date`, `bool`, `enum`) and generic text.
+   * **Type Columns (`Column[T]`):** Scores candidate cells against strict types (`int`, `float`, `date`, `bool`, `enum`) and generic text.
    * **Quote-Boundary Heuristics:** Rewards intact outer quote pairs (`"..."`) and heavily penalizes merging across an explicit `","` boundary.
    * **Prose & Length Priors:** Uses post-delimiter spacing (`", "`) and soft expected character limits (`max_expected_len`) to separate two adjacent free-text columns.
 4. **Typed Output:** Yields `(line_num, row_dict)` tuples with values already coerced into `int`, `float`, `datetime.date`, `bool`, or `str`.
@@ -67,27 +67,27 @@ from hercpycsv import (
     Column,
     Schema,
     TextFeatures, 
-    ValidateBool,
-    ValidateDate,
-    ValidateEnum,
-    ValidateInt,
-    ValidateText,
+    BoolColumn,
+    DateColumn,
+    EnumColumn,
+    IntColumn,
+    TextColumn,
 )
 
 # 1. Define your known schema in column order
 schema: Schema = {
-    "id": Column(ValidateInt()),
-    "created_at": Column(ValidateDate("%Y-%m-%d")),
+    "id": Column(IntColumn()),
+    "created_at": Column(DateColumn("%Y-%m-%d")),
     "subject": Column(
-        ValidateText(),
+        TextColumn(),
         TextFeatures(is_free_text=True, max_expected_len=50),
     ),
     "description": Column(
-        ValidateText(),
+        TextColumn(),
         TextFeatures(is_free_text=True),
     ),
-    "status": Column(ValidateEnum(["OPEN", "CLOSED", "PENDING"])),
-    "active": Column(ValidateBool()),
+    "status": Column(EnumColumn(["OPEN", "CLOSED", "PENDING"])),
+    "active": Column(BoolColumn()),
 }
 
 # 2. Initialize the parser (uses standard ',' and '"' dialect by default)

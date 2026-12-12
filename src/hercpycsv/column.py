@@ -1,25 +1,18 @@
 ## Copyright (C) 2026 by Higher Expectations for Racine County
-r"""Cribbed from Google Gemini 4 Hydrogen"""
+r"""Heavily refactored from a plan by Google Gemini 4 Hydrogen"""
 
 from abc import ABC, abstractmethod
 from datetime import date, datetime
-
+from functools import lru_cache
 from typing import final
 
-__all__ = [
-    "Validator",
-    "ValidateBool",
-    "ValidateDate",
-    "ValidateEnum",
-    "ValidateFloat",
-    "ValidateText",
-    "TRUTHY",
-    "FALSEY",
-]
-
-
-class Validator[T](ABC):
+class Column[T](ABC):
     r"""Generic class for examining how well a string matches a type"""
+
+    @staticmethod
+    def datatype() -> type[T]:
+        r"""Override for type introspection."""
+        raise NotImplementedError("Please define this column's type")
 
     @abstractmethod
     def to_value(self, cleaned: str) -> T:
@@ -50,14 +43,14 @@ class Validator[T](ABC):
         return self.to_value(cleaned)
 
 
-TRUTHY: set[str] = {"true", "t", "yes", "y", "1", "on"}
+TRUTHY = frozenset(["true", "t", "yes", "y", "1", "on"])
 r"""Values that count as ``True`` when appearing in a boolean-typed column."""
 
-FALSEY: set[str] = {"false", "f", "no", "n", "0", "off"}
+FALSEY = frozenset(["false", "f", "no", "n", "0", "off"])
 r"""Values that count as ``False`` when appearing in a boolean-typed column."""
 
 
-class ValidateBool(Validator[bool]):
+class BoolColumn(Column[bool]):
     r"""try to match an input with specific values for True or False
 
     Parameters
@@ -78,8 +71,18 @@ class ValidateBool(Validator[bool]):
     def __init__(
         self, truthies: set[str] | None = None, falsies: set[str] | None = None
     ):
-        self._truthies = TRUTHY if truthies is None else truthies
-        self._falsies = FALSEY if falsies is None else falsies
+        self._truthies = (
+            TRUTHY
+            if truthies is None
+            else frozenset(self.sanitize(v) for v in truthies)
+        )
+        self._falsies = (
+            FALSEY if falsies is None else frozenset(self.sanitize(v) for v in falsies)
+        )
+
+    @staticmethod
+    def datatype() -> type[bool]:
+        return bool
 
     def sanitize(self, text: str) -> str:
         return text.strip().lower()
@@ -109,19 +112,23 @@ class ValidateBool(Validator[bool]):
         )
 
 
-class ValidateDate(Validator[date]):
+class DateColumn(Column[date]):
     r"""Look for dates in an expected format
 
     Parameters
     ----------
-    args: str
+    *fmts: str
         One or more date formats to look for, defaults to ``r"%Y-%m-%d"``
     """
 
     def __init__(self, *fmts: str):
         if not fmts:
             fmts = (r"%Y-%m-%d",)
-        self._formats = frozenset(fmts)
+        self._formats = tuple(fmts)
+
+    @staticmethod
+    def datatype() -> type[date]:
+        return date
 
     def to_value(self, cleaned: str) -> date:
         r"""Step through the instance's formats and try to make a date.
@@ -139,27 +146,29 @@ class ValidateDate(Validator[date]):
         ------
         ValueError: if the date cannot be parsed by any of the instance's formats.
         """
-        for fmt in self._formats:
-            try:
-                return datetime.strptime(cleaned, fmt).date()
-            except ValueError:
-                continue
-        raise ValueError(
-            f"'{cleaned!r}' did not match any expected format: {self._formats}"
-        )
+        parsed = parse_date(cleaned, self._formats)
+        if parsed is None:
+            raise ValueError(
+                f"'{cleaned!r}' did not match any expected format: {self._formats}"
+            )
+        return parsed
 
 
-class ValidateEnum(Validator[str]):
+class EnumColumn(Column[str]):
     r"""Compare a text value to members of an enum.
 
     Parameters
     ----------
-    allowed: list[str]
+    *allowed: str
         The string values for members of an enum, in order
     """
 
     def __init__(self, *allowed: str):
-        self._values = frozenset(allowed)
+        self._values = tuple(allowed)
+
+    @staticmethod
+    def datatype() -> type[str]:
+        return str
 
     def to_value(self, cleaned: str) -> str:
         if cleaned not in self._values:
@@ -167,7 +176,7 @@ class ValidateEnum(Validator[str]):
         return cleaned
 
 
-class ValidateFloat(Validator[float]):
+class FloatColumn(Column[float]):
     r"""recognizes real numbers
 
     Parameters
@@ -181,6 +190,10 @@ class ValidateFloat(Validator[float]):
             decimal_character = "."
         self._dc = decimal_character
 
+    @staticmethod
+    def datatype() -> type[float]:
+        return float
+
     def to_value(self, cleaned: str) -> float:
         if self._dc == ".":
             return float(cleaned)
@@ -191,15 +204,56 @@ class ValidateFloat(Validator[float]):
         return float(cleaned)
 
 
-class ValidateInt(Validator[int]):
+class IntColumn(Column[int]):
     r"""recognizes potentially signed integers"""
+
+    @staticmethod
+    def datatype() -> type[int]:
+        return int
 
     def to_value(self, cleaned: str) -> int:
         return int(cleaned)
 
 
-class ValidateText(Validator[str]):
-    r"""Just a passthrough"""
+class TextColumn(Column[str]):
+    r"""Strips whitespace but otherwise a no-op"""
+
+    def __init__(self, is_free: bool = False, max_len: int = -1):
+        self._is_free = is_free
+        self._max_len = max_len
+
+    @property
+    def is_free_text(self) -> bool:
+        r"""Free text columns are usually long and make useful token sponges"""
+        return self._is_free
+
+    @property
+    def max_expected_len(self) -> int:
+        r"""Some free text columns don't want to absorb too much text."""
+        return self._max_len
+
+    @staticmethod
+    def datatype() -> type[str]:
+        return str
 
     def to_value(self, cleaned: str) -> str:
         return cleaned
+
+
+DATE_CACHE_SIZE = 4096
+r"""How many distinct (text, formats) pairs to remember, valid or not."""
+
+
+@lru_cache(maxsize=DATE_CACHE_SIZE)
+def parse_date(cleaned: str, formats: tuple[str, ...]) -> date | None:
+    r"""Try each format in order; ``None`` means none of them matched.
+
+    Failures are cached too: the Fixer asks date columns to validate many
+    strings that aren't dates, and ``lru_cache`` doesn't remember exceptions.
+    """
+    for fmt in formats:
+        try:
+            return datetime.strptime(cleaned, fmt).date()
+        except ValueError:
+            continue
+    return None
