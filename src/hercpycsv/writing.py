@@ -6,8 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
 from .formatting import Formatter
-
-type Row = Mapping[str, Any]
+from .parser import Row
 
 
 class ColumnSettings(NamedTuple):

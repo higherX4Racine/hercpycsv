@@ -72,6 +72,7 @@ addopts = [
   "--import-mode=importlib",
   # remove when using VS Code's built-in coverage ui "--cov=hercpycsv",
   "--cov-report=term-missing",
+  "--tb=short",
 ]
 
 # --- coverage.py (used by pytest-cov) ---------------------------------------

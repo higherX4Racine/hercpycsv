@@ -10,7 +10,7 @@ from .column import (
     TextColumn,
     Column,
 )
-from .default import build_standard_rules
+
 from .dialect import Dialect
 from .formatting import Formatter
 from .layout import Layout, Schema
@@ -51,5 +51,4 @@ __all__ = [
     "TableWriter",
     "OutputDialect",
     "Formatter",
-    "build_standard_rules",
 ]

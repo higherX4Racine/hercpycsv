@@ -6,7 +6,7 @@ from re import escape
 
 import pytest
 
-from hercpycsv.column import (
+from hercpycsv import (
     Column,
     BoolColumn,
     DateColumn,
@@ -14,9 +14,12 @@ from hercpycsv.column import (
     FloatColumn,
     IntColumn,
     TextColumn,
+)
+from hercpycsv.column import(
     parse_date,
     DATE_CACHE_SIZE,
 )
+from hercpycsv.defaults import TRUTHY, FALSEY
 
 ALLOWED: tuple[str, ...] = ("foo", "bar")
 BOOLEANS: dict[str, set[str]] = {"truthies": {"t", "y"}, "falsies": {"f", "n"}}
@@ -37,12 +40,12 @@ def build_column():
 @pytest.mark.parametrize(
     "setup,text,should_be",
     [
-        (None, "on", 1.0),
-        (None, "off", 1.0),
+        ((TRUTHY, FALSEY), "on", 1.0),
+        ((TRUTHY, FALSEY), "off", 1.0),
         (BOOLEANS, "1", 0.0),
         (BOOLEANS, "y", 1.0),
-        (None, "", 0.0),
-        (None, None, 0.0),
+        ((TRUTHY, FALSEY), "", 0.0),
+        ((TRUTHY, FALSEY), None, 0.0),
     ],
 )
 def test_validate_bool(build_column, setup, text, should_be):
@@ -125,8 +128,8 @@ def test_validate_text(text: str, should_be: float):
 @pytest.mark.parametrize(
     "val_class,setup,text,should_be",
     [
-        (BoolColumn, None, "on", True),
-        (BoolColumn, None, "off", False),
+        (BoolColumn, (TRUTHY, FALSEY), "on", True),
+        (BoolColumn, (TRUTHY, FALSEY), "off", False),
         (BoolColumn, BOOLEANS, "y", True),
         (BoolColumn, BOOLEANS, "n", False),
         (DateColumn, None, "1977-10-02", date(1977, 10, 2)),
@@ -183,7 +186,7 @@ def test_enum_validator_with_bad_coercion():
 
 # One configured column of each type, with a value it accepts.
 EVERY_COLUMN: list[tuple[Column[Any], type, str]] = [
-    (BoolColumn(), bool, "yes"),
+    (BoolColumn(TRUTHY, FALSEY), bool, "yes"),
     (DateColumn(), date, "1977-10-02"),
     (EnumColumn(*ALLOWED), str, "foo"),
     (FloatColumn(), float, "3.14"),
@@ -228,7 +231,7 @@ def test_blank_cells_coerce_to_none(column, _, __, blank):
 
 @pytest.mark.parametrize("text", ["YES", "Off", " TRUE "])
 def test_bool_ignores_case(text):
-    assert BoolColumn().validate(text) == 1.0
+    assert BoolColumn(TRUTHY, FALSEY).validate(text) == 1.0
 
 
 def test_text_column_defaults():

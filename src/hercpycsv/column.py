@@ -2,9 +2,14 @@
 r"""Heavily refactored from a plan by Google Gemini 4 Hydrogen"""
 
 from abc import ABC, abstractmethod
+from collections.abc import Set
 from datetime import date, datetime
 from functools import lru_cache
 from typing import final
+
+type Schema = dict[str, Column]
+r"""Schemas use keys, but with strict ordering, to track Columns."""
+
 
 class Column[T](ABC):
     r"""Generic class for examining how well a string matches a type"""
@@ -43,42 +48,20 @@ class Column[T](ABC):
         return self.to_value(cleaned)
 
 
-TRUTHY = frozenset(["true", "t", "yes", "y", "1", "on"])
-r"""Values that count as ``True`` when appearing in a boolean-typed column."""
-
-FALSEY = frozenset(["false", "f", "no", "n", "0", "off"])
-r"""Values that count as ``False`` when appearing in a boolean-typed column."""
-
-
 class BoolColumn(Column[bool]):
     r"""try to match an input with specific values for True or False
 
     Parameters
     ----------
-    truthies: set[str] | None
-        Values that should count as ``True``. Defaults to TRUTHY
-    falsies: set[str] | None
-        Values that should count as ``False``. Defaults to FALSEY
-
-    Attributes
-    ----------
-    TRUTHY: set[str]
-        Default text values that are equivalent to ``True``.
-    FALSEY: set[str]
-        Default text values that are equivalent to ``False``.
+    truthies: Set[str]
+        Values that should count as ``True``.
+    falsies: Set[str]
+        Values that should count as ``False``.
     """
 
-    def __init__(
-        self, truthies: set[str] | None = None, falsies: set[str] | None = None
-    ):
-        self._truthies = (
-            TRUTHY
-            if truthies is None
-            else frozenset(self.sanitize(v) for v in truthies)
-        )
-        self._falsies = (
-            FALSEY if falsies is None else frozenset(self.sanitize(v) for v in falsies)
-        )
+    def __init__(self, truthies: Set[str], falsies: Set[str]):
+        self._truthies = frozenset(self.sanitize(v) for v in truthies)
+        self._falsies = frozenset(self.sanitize(v) for v in falsies)
 
     @staticmethod
     def datatype() -> type[bool]:
