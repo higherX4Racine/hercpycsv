@@ -62,7 +62,7 @@ class Parser:
 
         Yields
         ------
-        NumberedRow: the line number and named Python values.
+        Row: a dict with column names as keys and parsed Python data as values.
         """
         numbered_lines = self.numbered_lines(lines)
         schema = self._layout.find_header(numbered_lines, self._dialect).schema
@@ -107,7 +107,8 @@ class Parser:
 
         Returns
         -------
-        dict[str, Any]: parsed values with field names, like from csv.DictReader
+        dict[str, Any]
+            Parsed values with field names, like from csv.DictReader
         """
         row = {}
         for (name, col), token in zip(schema.items(), tokens, strict=True):

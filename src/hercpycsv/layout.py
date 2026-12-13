@@ -25,7 +25,7 @@ class Layout:
     r"""which columns a csv has and whether there is a header
 
     Attributes
-    ==========
+    ----------
     schema: Schema
         a dictionary of Column objects
     has_header: bool = True
@@ -34,6 +34,8 @@ class Layout:
         how many non-blank rows to examine for the header before giving up.
         The default of 1 means the first non-blank row must be the header.
 
+    Notes
+    -----
     Header names match schema keys without regard to case, so when there is
     a header, no two keys of the schema may differ only by case. Parsed rows always use the
     schema's spelling of each name.
@@ -65,9 +67,10 @@ class Layout:
 
         Returns
         -------
-        Layout | None: a copy whose schema follows ``names``, or None when
-        ``names`` is not a rearrangement of the schema's keys. The copy keeps
-        the schema's spelling of each key.
+        Layout | None
+            a copy whose schema follows ``names``, or None when ``names`` is
+            not a rearrangement of the schema's keys. The copy keeps the
+            schema's spelling of each key.
         """
         keys = self._keys_by_lower_name
         lowered = [name.lower() for name in names]
@@ -91,8 +94,9 @@ class Layout:
 
         Returns
         -------
-        Layout: this layout when there is no header, or a copy whose schema
-        follows the order of the header row.
+        Layout
+            This layout when there is no header, or a copy whose schema
+            follows the order of the header row.
 
         Raises
         ------

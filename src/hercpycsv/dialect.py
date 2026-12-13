@@ -67,7 +67,8 @@ class Dialect:
 
         Returns
         -------
-        str: potentially simplified text.
+        str
+            potentially simplified text.
         """
         text = text.strip()
         if (

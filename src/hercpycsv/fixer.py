@@ -83,7 +83,8 @@ class Fixer:
 
         Returns
         -------
-        list[str]: new tokens that match the categories of ``columns``.
+        list[str]
+            new tokens that match the categories of ``columns``.
         """
 
         # Clear the state dict and the best state, then recreate the origin"""

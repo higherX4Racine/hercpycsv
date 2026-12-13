@@ -80,7 +80,8 @@ class BoolColumn(Column[bool]):
 
         Returns
         -------
-        bool | None: A boolean value equivalent to the text
+        bool | None
+            A boolean value equivalent to the text
 
         Raises
         ------
@@ -123,7 +124,8 @@ class DateColumn(Column[date]):
 
         Returns
         -------
-        date: the date the text represents, or ``None`` for blanks
+        date
+            the date the text represents, or ``None`` for blanks
 
         Raises
         ------
