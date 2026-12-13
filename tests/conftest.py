@@ -25,7 +25,7 @@ def standard_dialect():
 @pytest.fixture(scope="module")
 def standard_rules(standard_dialect):
     r"""The currently recommended settings for the repair heuristic."""
-    from hercpycsv import build_standard_rules
+    from hercpycsv.defaults import build_standard_rules
 
     return build_standard_rules(standard_dialect)
 
@@ -79,12 +79,13 @@ def adjacent_text_schema():
         IntColumn,
         TextColumn,
     )
+    from hercpycsv.defaults import TRUTHY, FALSEY
 
     return {
         "id": IntColumn(),
         "subject": TextColumn(max_len=40),
         "description": TextColumn(),
-        "active": BoolColumn(),
+        "active": BoolColumn(TRUTHY, FALSEY),
     }
 
 
@@ -94,22 +95,6 @@ def adjacent_text_layout(adjacent_text_schema):
     from hercpycsv import Layout
 
     return Layout(schema=adjacent_text_schema, has_header=True)
-
-
-@pytest.fixture(scope="module")
-def standard_formatters():
-    from datetime import date
-    from hercpycsv import Formatter
-
-    return {
-        # must appear before int bc subclass
-        bool: Formatter(alignment="l"),
-        date: Formatter(alignment="l"),
-        # must appear after bool bc superclass
-        int: Formatter(alignment="r"),
-        float: Formatter(alignment="r"),
-        str: Formatter(alignment="l"),
-    }
 
 
 @pytest.fixture(scope="session")

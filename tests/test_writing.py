@@ -14,7 +14,9 @@ from hercpycsv import (
     TextColumn,
 )
 from hercpycsv import TableWriter, OutputDialect
+from hercpycsv.defaults import STANDARD_FORMATTERS, build_standard_rules
 from hercpycsv.writing import ColumnSettings
+
 
 @pytest.fixture(scope="module")
 def csv_dialect() -> OutputDialect:
@@ -31,13 +33,13 @@ def markdown_dialect() -> OutputDialect:
 
 
 @pytest.fixture(scope="function")
-def csv_writer(standard_formatters, csv_dialect) -> TableWriter:
-    return TableWriter(choices=standard_formatters, dialect=csv_dialect)
+def csv_writer(csv_dialect) -> TableWriter:
+    return TableWriter(choices=STANDARD_FORMATTERS, dialect=csv_dialect)
 
 
 @pytest.fixture(scope="function")
-def markdown_writer(standard_formatters, markdown_dialect) -> TableWriter:
-    return TableWriter(choices=standard_formatters, dialect=markdown_dialect)
+def markdown_writer(markdown_dialect) -> TableWriter:
+    return TableWriter(choices=STANDARD_FORMATTERS, dialect=markdown_dialect)
 
 
 def lines(table: str, newline: str = "\n") -> list[str]:
@@ -83,10 +85,8 @@ def test_escape(csv_writer, markdown_writer):
         ("3.14159", "3.14159"),
     ],
 )
-def test_justify_and_pad(
-    text, should_be, standard_formatters, csv_writer, markdown_writer
-):
-    column = ColumnSettings(formatter=standard_formatters[bool], width=6)
+def test_justify_and_pad(text, should_be, csv_writer, markdown_writer):
+    column = ColumnSettings(formatter=STANDARD_FORMATTERS[bool], width=6)
     assert csv_writer.justify_and_pad(column, text) == should_be
     assert markdown_writer.justify_and_pad(column, text) == should_be
 
@@ -116,9 +116,9 @@ def test_build_line(entries, should_be, csv_writer, markdown_writer):
         ("hello, world", str),
     ],
 )
-def test_find_formatter(obj, typekey, standard_formatters):
-    writer = TableWriter(choices=standard_formatters)
-    assert writer.find_formatter("ignored", obj) == standard_formatters[typekey]
+def test_find_formatter(obj, typekey):
+    writer = TableWriter(choices=STANDARD_FORMATTERS)
+    assert writer.find_formatter("ignored", obj) == STANDARD_FORMATTERS[typekey]
 
 
 def test_no_formatter_match():
@@ -156,11 +156,11 @@ NUMBER_DATA = [
         )
     ),
 )
-def test_initialize_with(row, should_be, standard_formatters, markdown_writer):
+def test_initialize_with(row, should_be, markdown_writer):
     columns = dict(
         zip(
             row.keys(),
-            [ColumnSettings(standard_formatters[t], w) for t, w in should_be],
+            [ColumnSettings(STANDARD_FORMATTERS[t], w) for t, w in should_be],
         )
     )
     assert bool(markdown_writer.settings) is False
@@ -196,9 +196,9 @@ CASES = tuple(
         )
     ),
 )
-def test_build_header(standard_formatters, delim, end, row, should_be):
+def test_build_header(delim, end, row, should_be):
     dialect = OutputDialect(delimiter=delim, endchar=end)
-    writer = TableWriter(choices=standard_formatters, dialect=dialect)
+    writer = TableWriter(choices=STANDARD_FORMATTERS, dialect=dialect)
     writer.initialize_with(row)
     assert writer._build_header() == should_be
 
@@ -220,9 +220,9 @@ def test_build_header(standard_formatters, delim, end, row, should_be):
         )
     ),
 )
-def test_build_hrule(standard_formatters, delim, hrule, row, should_be):
+def test_build_hrule(delim, hrule, row, should_be):
     dialect = OutputDialect(delimiter=delim, hrulechar=hrule)
-    writer = TableWriter(choices=standard_formatters, dialect=dialect)
+    writer = TableWriter(choices=STANDARD_FORMATTERS, dialect=dialect)
     writer.initialize_with(row)
     assert writer._build_horiz_rule() == should_be
 
@@ -244,9 +244,9 @@ def test_build_hrule(standard_formatters, delim, hrule, row, should_be):
         )
     ),
 )
-def test_build_body_line(standard_formatters, delim, end, row, should_be):
+def test_build_body_line(delim, end, row, should_be):
     dialect = OutputDialect(delimiter=delim, endchar=end)
-    writer = TableWriter(choices=standard_formatters, dialect=dialect)
+    writer = TableWriter(choices=STANDARD_FORMATTERS, dialect=dialect)
     writer.initialize_with(row)
     texts = []
     for k, column in writer.settings.items():
@@ -327,9 +327,9 @@ def test_build_line_with_a_non_space_padchar():
     assert writer.build_line(["a", "b"]) == "#.a.;.b.#"
 
 
-def test_custom_newline(standard_formatters):
+def test_custom_newline():
     dialect = OutputDialect(hrulechar="=", newline="\r\n")
-    table = TableWriter(choices=standard_formatters, dialect=dialect)([{"ab": 1}])
+    table = TableWriter(choices=STANDARD_FORMATTERS, dialect=dialect)([{"ab": 1}])
 
     assert lines(table, "\r\n") == ["| ab |", "|====|", "|  1 |"]
 
@@ -337,10 +337,10 @@ def test_custom_newline(standard_formatters):
 # ---- choosing formatters and columns ------------------------------------------------
 
 
-def test_subclass_value_falls_back_to_its_base_type(standard_formatters):
-    writer = TableWriter(choices={int: standard_formatters[int]})
+def test_subclass_value_falls_back_to_its_base_type():
+    writer = TableWriter(choices={int: STANDARD_FORMATTERS[int]})
 
-    assert writer.find_formatter("flag", True) == standard_formatters[int]
+    assert writer.find_formatter("flag", True) == STANDARD_FORMATTERS[int]
 
 
 def test_initialize_forgets_previous_columns(markdown_writer):
@@ -454,11 +454,14 @@ def test_parser_output_makes_a_table(markdown_writer):
         {"id": IntColumn(), "name": TextColumn(), "born": DateColumn(r"%Y-%m-%d")},
         has_header=False,
     )
-    parser = Parser(Dialect(), layout)
-    rows = [row for _, row in parser(["1,Lee, Jr.,2010-01-01", "22,Ann,"])]
+
+    dialect = Dialect()
+
+    parser = Parser(dialect, layout, *build_standard_rules(dialect))
+    rows = list(parser(["1,Lee, Jr.,2010-01-01", "22,Ann,"]))
 
     assert lines(markdown_writer(rows)) == [
-        "| id | name     | born       |",
+        "| id | name     |       born |",
         "|----|----------|------------|",
         "|  1 | Lee, Jr. | 2010-01-01 |",
         "| 22 | Ann      |            |",

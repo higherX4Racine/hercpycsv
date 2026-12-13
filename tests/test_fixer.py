@@ -120,7 +120,7 @@ def test_parser_reads_text_int_text_rows(standard_dialect, standard_rules):
     )
     parser = Parser(standard_dialect, layout, *standard_rules)
 
-    rows = [row for _, row in parser(["Hello, world,5,fine", "a, b, c,7,d"])]
+    rows = list(parser(["Hello, world,5,fine", "a, b, c,7,d"]))
 
     assert rows == [
         {"note": "Hello, world", "count": 5, "comment": "fine"},

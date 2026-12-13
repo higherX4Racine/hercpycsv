@@ -6,7 +6,7 @@ from datetime import date
 import pytest
 
 from hercpycsv import Formatter
-
+from hercpycsv.defaults import STANDARD_FORMATTERS
 
 @pytest.mark.parametrize(
     "just,width,pad,should_be",
@@ -88,15 +88,15 @@ def test_unknown_alignment_means_left():
     assert Formatter(alignment="x")("ab", 5) == "ab   "  # type: ignore[arg-type]
 
 
-def test_formatter_is_frozen(standard_formatters):
+def test_formatter_is_frozen():
     with pytest.raises(FrozenInstanceError):
-        standard_formatters[str].alignment = "r"  # type: ignore[misc]
+        STANDARD_FORMATTERS[str].alignment = "r"  # type: ignore[misc]
 
 
-def test_formatter_equality_follows_alignment(standard_formatters):
-    assert Formatter(alignment="r") == standard_formatters[int]
-    assert Formatter(alignment="r") != standard_formatters[str]
-    assert hash(Formatter(alignment="r")) == hash(standard_formatters[int])
+def test_formatter_equality_follows_alignment():
+    assert Formatter(alignment="r") == STANDARD_FORMATTERS[int]
+    assert Formatter(alignment="r") != STANDARD_FORMATTERS[str]
+    assert hash(Formatter(alignment="r")) == hash(STANDARD_FORMATTERS[int])
 
 
 def test_formatter_is_keyword_only():
